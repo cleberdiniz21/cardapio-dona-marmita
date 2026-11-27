@@ -245,6 +245,8 @@
   <!-- ============================================================== -->
   <!-- MODAL DE CADASTRO / LOGIN / RECUPERAÇÃO DE SENHA DO CLIENTE   -->
   <!-- ============================================================== -->
+  <!-- MODAL DE AUTENTICAÇÃO: NOVO CADASTRO / LOGIN / RECUPERAÇÃO / PERFIL -->
+  <!-- ============================================================== -->
   <div id="modalCadastro" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 relative max-h-[90vh] overflow-y-auto no-scrollbar">
       
@@ -252,17 +254,24 @@
         <i class="fa-solid fa-xmark"></i>
       </button>
 
-      <!-- ABA 1: FORMULÁRIO DE CADASTRO -->
+      <!-- SELETOR DE ABAS DO MODAL -->
+      <div id="abasSeletorModal" class="flex bg-stone-100 p-1 rounded-2xl mb-4 text-xs font-bold">
+        <button type="button" id="tabBtnCadastro" onclick="mudarAbaModal('cadastro')" class="flex-1 py-1.5 rounded-xl bg-white text-orange-600 shadow-xs transition">
+          Novo Cadastro
+        </button>
+        <button type="button" id="tabBtnLogin" onclick="mudarAbaModal('login')" class="flex-1 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 transition">
+          Já sou Cliente
+        </button>
+      </div>
+
+      <!-- ABA 1: NOVO CADASTRO / EDITAR DADOS -->
       <div id="abaCadastro">
-        <div class="text-center mb-4">
-          <div class="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2">
-            🍲
-          </div>
-          <h3 class="font-extrabold text-base text-stone-900">Cadastro de Entrega Rápida</h3>
-          <p class="text-xs text-stone-500 mt-0.5">Cadastre seu endereço uma única vez e peça almoço sem redigitar!</p>
+        <div class="text-center mb-3">
+          <h3 class="font-extrabold text-base text-stone-900" id="tituloAbaCadastro">Criar Cadastro Único</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5" id="subtituloAbaCadastro">Cada número de celular pode ter apenas 1 cadastro.</p>
         </div>
 
-        <form id="formCadastroCliente" onsubmit="salvarCadastro(event)" class="space-y-3">
+        <form id="formCadastroCliente" onsubmit="salvarCadastro(event)" class="space-y-2.5">
           <div>
             <label class="block text-[11px] font-bold text-stone-700 mb-1">Seu Nome Completo *</label>
             <input type="text" id="cadNome" required placeholder="Ex: Maria Silva" 
@@ -270,26 +279,24 @@
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-stone-700 mb-1">WhatsApp / Celular com DDD *</label>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1 flex justify-between items-center">
+              <span>WhatsApp / Celular com DDD *</span>
+              <span id="badgeTravaTel" class="text-[9px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.2 rounded border border-orange-200">1 conta por celular</span>
+            </label>
             <input type="tel" id="cadTelefone" required placeholder="(12) 99999-9999" maxlength="15" oninput="mascararTelefone(this)"
                    class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
           </div>
 
-          <div>
-            <div class="flex justify-between items-center mb-1">
-              <label class="block text-[11px] font-bold text-stone-700">Criar Senha de Acesso *</label>
-              <button type="button" onclick="mostrarRecuperarSenha()" class="text-[10px] text-orange-600 hover:underline font-bold">
-                Esqueceu a senha?
-              </button>
-            </div>
-            <input type="password" id="cadSenha" required placeholder="Digite uma senha simples" 
+          <div id="campoSenhaContainer">
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">Criar Senha de Acesso *</label>
+            <input type="password" id="cadSenha" required placeholder="Crie uma senha simples" 
                    class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
           </div>
 
           <div class="pt-2 border-t border-stone-100">
             <label class="block text-[11px] font-bold text-stone-700 mb-1 flex justify-between items-center">
               <span>CEP de Entrega *</span>
-              <span id="statusCep" class="text-[10px] font-normal text-stone-400">Digite para buscar rua</span>
+              <span id="statusCep" class="text-[10px] font-normal text-stone-400">Digite para buscar</span>
             </label>
             <div class="relative">
               <input type="text" id="cadCep" required placeholder="12220-000" maxlength="9" oninput="buscarCepAutomatico(this)"
@@ -300,7 +307,7 @@
 
           <div>
             <label class="block text-[11px] font-bold text-stone-700 mb-1">
-              Rua / Avenida <span class="text-[10px] font-normal text-stone-400">(Bloqueado)</span>
+              Rua / Logradouro <span class="text-[10px] font-normal text-stone-400">(Bloqueado)</span>
             </label>
             <input type="text" id="cadRua" readonly placeholder="Aguardando CEP..." 
                    class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-600 cursor-not-allowed select-none" />
@@ -332,40 +339,69 @@
             </div>
           </div>
 
-          <button type="submit" 
-                  class="w-full mt-4 bg-orange-600 hover:bg-orange-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-orange-600/20 transition-all flex items-center justify-center gap-2">
+          <button type="submit" id="btnSalvarCadastro"
+                  class="w-full mt-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-orange-600/20 transition-all flex items-center justify-center gap-2">
             <i class="fa-solid fa-check"></i>
-            <span>Salvar Endereço & Continuar</span>
+            <span id="textoBtnSalvar">Cadastrar & Salvar Endereço</span>
           </button>
         </form>
       </div>
 
-      <!-- ABA 2: RECUPERAÇÃO DE SENHA -->
-      <div id="abaRecuperar" class="hidden">
+      <!-- ABA 2: JÁ SOU CLIENTE (LOGIN) -->
+      <div id="abaLogin" class="hidden">
         <div class="text-center mb-4">
-          <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2">
+          <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2">
             🔑
           </div>
-          <h3 class="font-extrabold text-base text-stone-900">Recuperação de Senha</h3>
-          <p class="text-xs text-stone-500 mt-0.5">Informe seu número cadastrado para redefinir sua senha.</p>
+          <h3 class="font-extrabold text-base text-stone-900">Entrar na Sua Conta</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Informe seu celular e sua senha cadastrada.</p>
+        </div>
+
+        <form id="formLoginCliente" onsubmit="realizarLogin(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">WhatsApp / Celular com DDD *</label>
+            <input type="tel" id="loginTelefone" required placeholder="(12) 99999-9999" maxlength="15" oninput="mascararTelefone(this)"
+                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="block text-[11px] font-bold text-stone-700">Sua Senha *</label>
+              <button type="button" onclick="mudarAbaModal('recuperar')" class="text-[10px] text-orange-600 hover:underline font-bold">
+                Esqueceu a senha?
+              </button>
+            </div>
+            <input type="password" id="loginSenha" required placeholder="Digite sua senha" 
+                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+          </div>
+
+          <button type="submit" 
+                  class="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-orange-600/20 transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Entrar na Conta</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- ABA 3: RECUPERAÇÃO DE SENHA POR TOKEN -->
+      <div id="abaRecuperar" class="hidden">
+        <div class="text-center mb-4">
+          <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2">
+            📱
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900">Recuperar Senha por WhatsApp</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Enviaremos um código token de 4 dígitos via WhatsApp para validar seu acesso.</p>
         </div>
 
         <form id="formRecuperarSenha" onsubmit="enviarRecuperacao(event)" class="space-y-3">
           <div>
-            <label class="block text-[11px] font-bold text-stone-700 mb-1">Seu Celular / WhatsApp</label>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">Seu WhatsApp / Celular com DDD *</label>
             <input type="tel" id="recTelefone" required placeholder="(12) 99999-9999" maxlength="15" oninput="mascararTelefone(this)"
                    class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
           </div>
 
           <div id="boxNovaSenhaRec" class="hidden space-y-2 pt-2 border-t border-stone-100">
-            <div class="bg-emerald-50 text-emerald-800 p-2.5 rounded-xl text-[11px] font-semibold">
-              Código de verificação gerado com sucesso!
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-stone-700 mb-1">Nova Senha</label>
-              <input type="password" id="recNovaSenha" placeholder="Digite sua nova senha"
-                     class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
-            </div>
+            <!-- Gerado dinamicamente via JS -->
           </div>
 
           <button type="submit" id="btnAcaoRecuperar"
@@ -374,8 +410,8 @@
             <span>Enviar Código no WhatsApp</span>
           </button>
 
-          <button type="button" onclick="voltarParaCadastro()" class="w-full py-2 text-stone-500 hover:text-stone-700 text-xs font-bold transition">
-            ← Voltar ao Cadastro
+          <button type="button" onclick="mudarAbaModal('login')" class="w-full py-2 text-stone-500 hover:text-stone-700 text-xs font-bold transition">
+            ← Voltar ao Login
           </button>
         </form>
       </div>
@@ -591,34 +627,62 @@
     }
 
     // ==============================================================
-    // GESTÃO DE CLIENTE & CADASTRO COM CEP
+    // GESTÃO DE CLIENTE, TRAVA DE CELULAR ÚNICO & AUTENTICAÇÃO
     // ==============================================================
-    function carregarClienteSalvo() {
-      try {
-        const salvo = localStorage.getItem('dona_marmita_cliente');
-        if (salvo) {
-          clienteAtivo = JSON.parse(salvo);
-          atualizarHeaderCliente();
-        }
-      } catch (e) {
-        console.error(e);
+    let modoModalAtual = 'cadastro'; // 'cadastro', 'login', 'recuperar', 'perfil'
+
+    function mudarAbaModal(aba) {
+      modoModalAtual = aba;
+      const abaCad = document.getElementById('abaCadastro');
+      const abaLog = document.getElementById('abaLogin');
+      const abaRec = document.getElementById('abaRecuperar');
+      const btnTabCad = document.getElementById('tabBtnCadastro');
+      const btnTabLog = document.getElementById('tabBtnLogin');
+      const seletorAbas = document.getElementById('abasSeletorModal');
+
+      abaCad.classList.add('hidden');
+      abaLog.classList.add('hidden');
+      abaRec.classList.add('hidden');
+
+      if (aba === 'cadastro') {
+        abaCad.classList.remove('hidden');
+        seletorAbas.classList.remove('hidden');
+        btnTabCad.className = "flex-1 py-1.5 rounded-xl bg-white text-orange-600 shadow-xs transition";
+        btnTabLog.className = "flex-1 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 transition";
+        document.getElementById('tituloAbaCadastro').innerText = "Criar Cadastro Único";
+        document.getElementById('subtituloAbaCadastro').innerText = "Cada número de celular pode ter apenas 1 cadastro.";
+        document.getElementById('textoBtnSalvar').innerText = "Cadastrar & Salvar Endereço";
+        document.getElementById('campoSenhaContainer').classList.remove('hidden');
+        document.getElementById('cadSenha').required = true;
+        document.getElementById('cadTelefone').removeAttribute('readonly');
+        document.getElementById('badgeTravaTel').innerText = "1 conta por celular";
+      } else if (aba === 'perfil') {
+        abaCad.classList.remove('hidden');
+        seletorAbas.classList.add('hidden');
+        document.getElementById('tituloAbaCadastro').innerText = "Meus Dados de Entrega";
+        document.getElementById('subtituloAbaCadastro').innerText = "Atualize seu endereço para receber o almoço certinho.";
+        document.getElementById('textoBtnSalvar').innerText = "Atualizar Endereço";
+        document.getElementById('campoSenhaContainer').classList.add('hidden');
+        document.getElementById('cadSenha').required = false;
+        document.getElementById('cadTelefone').setAttribute('readonly', 'true');
+        document.getElementById('badgeTravaTel').innerText = "Celular vinculado";
+      } else if (aba === 'login') {
+        abaLog.classList.remove('hidden');
+        seletorAbas.classList.remove('hidden');
+        btnTabLog.className = "flex-1 py-1.5 rounded-xl bg-white text-orange-600 shadow-xs transition";
+        btnTabCad.className = "flex-1 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 transition";
+      } else if (aba === 'recuperar') {
+        abaRec.classList.remove('hidden');
+        seletorAbas.classList.add('hidden');
       }
     }
 
-    function atualizarHeaderCliente() {
-      const idEl = document.getElementById('identificacaoCliente');
-      const btnPerfil = document.getElementById('labelBotaoPerfil');
-      if (clienteAtivo && clienteAtivo.nome) {
-        const primeiroNome = clienteAtivo.nome.split(' ')[0];
-        idEl.innerHTML = `<span class="text-orange-600 font-bold">Olá, ${primeiroNome}!</span> • <span class="truncate max-w-[140px]">${clienteAtivo.rua}, ${clienteAtivo.numero}</span>`;
-        btnPerfil.innerText = 'Meu Endereço';
-      }
-    }
-
-    function abrirModalCadastro() {
+    function abrirModalAuth(modo = 'cadastro') {
       const modal = document.getElementById('modalCadastro');
       modal.classList.remove('hidden');
-      if (clienteAtivo) {
+
+      if (modo === 'perfil' && clienteAtivo) {
+        mudarAbaModal('perfil');
         document.getElementById('cadNome').value = clienteAtivo.nome || '';
         document.getElementById('cadTelefone').value = clienteAtivo.telefone || '';
         document.getElementById('cadCep').value = clienteAtivo.cep || '';
@@ -627,8 +691,19 @@
         document.getElementById('cadComplemento').value = clienteAtivo.complemento || '';
         document.getElementById('cadBairro').value = clienteAtivo.bairro || '';
         document.getElementById('cadCidade').value = clienteAtivo.cidade || 'São José dos Campos/SP';
+      } else if (modo === 'login') {
+        mudarAbaModal('login');
+      } else {
+        mudarAbaModal('cadastro');
       }
-      voltarParaCadastro();
+    }
+
+    function abrirModalCadastro() {
+      if (clienteAtivo) {
+        abrirModalAuth('perfil');
+      } else {
+        abrirModalAuth('cadastro');
+      }
     }
 
     function fecharModalCadastro() {
@@ -636,16 +711,63 @@
     }
 
     function mostrarRecuperarSenha() {
-      document.getElementById('abaCadastro').classList.add('hidden');
-      document.getElementById('abaRecuperar').classList.remove('hidden');
-      if (clienteAtivo && clienteAtivo.telefone) {
-        document.getElementById('recTelefone').value = clienteAtivo.telefone;
+      mudarAbaModal('recuperar');
+      const telAtual = document.getElementById('loginTelefone').value || (clienteAtivo ? clienteAtivo.telefone : '');
+      if (telAtual) {
+        document.getElementById('recTelefone').value = telAtual;
       }
     }
 
-    function voltarParaCadastro() {
-      document.getElementById('abaCadastro').classList.remove('hidden');
-      document.getElementById('abaRecuperar').classList.add('hidden');
+    function carregarClienteSalvo() {
+      try {
+        const salvo = localStorage.getItem('dona_marmita_cliente');
+        if (salvo) {
+          clienteAtivo = JSON.parse(salvo);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      atualizarHeaderCliente();
+    }
+
+    function atualizarHeaderCliente() {
+      const idEl = document.getElementById('identificacaoCliente');
+      const botoesContainer = document.getElementById('botoesHeaderCliente');
+
+      if (clienteAtivo && clienteAtivo.nome) {
+        const primeiroNome = clienteAtivo.nome.split(' ')[0];
+        idEl.innerHTML = `<span class="text-orange-600 font-extrabold">Olá, ${primeiroNome}!</span> • <span class="truncate max-w-[130px]">${clienteAtivo.rua || 'SJC'}, ${clienteAtivo.numero || ''}</span>`;
+        idEl.classList.remove('hidden');
+
+        botoesContainer.innerHTML = `
+          <button onclick="abrirModalAuth('perfil')" 
+                  class="bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 shadow-2xs">
+            <i class="fa-solid fa-location-dot text-orange-600"></i>
+            <span>Meu Endereço</span>
+          </button>
+          <button onclick="fazerLogout()" title="Sair da conta"
+                  class="bg-stone-100 hover:bg-stone-200 text-stone-600 px-2 py-1.5 rounded-full text-xs font-bold transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        `;
+      } else {
+        idEl.innerHTML = '';
+        idEl.classList.add('hidden');
+        botoesContainer.innerHTML = `
+          <button onclick="abrirModalAuth('cadastro')" id="btnPerfilCliente"
+                  class="bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 px-3 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 shadow-2xs">
+            <i class="fa-regular fa-user text-orange-600"></i>
+            <span>Cadastrar / Entrar</span>
+          </button>
+        `;
+      }
+    }
+
+    function fazerLogout() {
+      clienteAtivo = null;
+      localStorage.removeItem('dona_marmita_cliente');
+      atualizarHeaderCliente();
+      mostrarToast('Você saiu da sua conta.');
     }
 
     function mascararTelefone(input) {
@@ -694,47 +816,110 @@
       }
     }
 
+    // TRAVA ABSOLUTA DE CADASTRO ÚNICO POR CELULAR
     function salvarCadastro(e) {
       e.preventDefault();
       const tel = document.getElementById('cadTelefone').value.replace(/\D/g, '');
-      const senha = document.getElementById('cadSenha').value;
-
-      // TRAVA ESTREITA DE CADASTRO ÚNICO POR CELULAR
       const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
-      if (clientesBase[tel] && (!clienteAtivo || clienteAtivo.telefone.replace(/\D/g, '') !== tel)) {
-        alert('Este número de celular já possui cadastro ativo! Para acessar ou alterar sua senha, use a recuperação de senha por WhatsApp.');
-        mostrarRecuperarSenha();
-        document.getElementById('recTelefone').value = document.getElementById('cadTelefone').value;
+
+      // MODO NOVO CADASTRO: VERIFICA SE O CELULAR JÁ FOI CADASTRADO ANTERIORMENTE
+      if (modoModalAtual === 'cadastro') {
+        if (clientesBase[tel]) {
+          alert(`⚠️ BLOQUEIO DE SEGURANÇA:\n\nO número de celular (${tel}) já está cadastrado em nosso sistema!\n\nNão é permitido criar múltiplos cadastros com o mesmo celular.\n\nPor favor, faça Login com sua senha na aba "Já sou Cliente" ou solicite a recuperação de senha.`);
+          mudarAbaModal('login');
+          document.getElementById('loginTelefone').value = document.getElementById('cadTelefone').value;
+          document.getElementById('loginSenha').focus();
+          return;
+        }
+
+        const senha = document.getElementById('cadSenha').value;
+        if (!senha || senha.trim().length < 3) {
+          alert('Por favor, defina uma senha de acesso com no mínimo 3 dígitos.');
+          return;
+        }
+
+        const novoCliente = {
+          nome: document.getElementById('cadNome').value.trim(),
+          telefone: document.getElementById('cadTelefone').value.trim(),
+          senha: senha,
+          cep: document.getElementById('cadCep').value.trim(),
+          rua: document.getElementById('cadRua').value.trim(),
+          numero: document.getElementById('cadNumero').value.trim(),
+          complemento: document.getElementById('cadComplemento').value.trim(),
+          bairro: document.getElementById('cadBairro').value.trim(),
+          cidade: document.getElementById('cadCidade').value.trim()
+        };
+
+        clientesBase[tel] = novoCliente;
+        localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(novoCliente));
+        clienteAtivo = novoCliente;
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        alert('Cadastro realizado com sucesso! Seu celular agora é sua chave de acesso segura.');
+        mostrarToast('Bem-vindo(a), ' + novoCliente.nome + '!');
         return;
       }
 
-      const cliente = {
-        nome: document.getElementById('cadNome').value.trim(),
-        telefone: document.getElementById('cadTelefone').value.trim(),
-        senha: senha,
-        cep: document.getElementById('cadCep').value.trim(),
-        rua: document.getElementById('cadRua').value.trim(),
-        numero: document.getElementById('cadNumero').value.trim(),
-        complemento: document.getElementById('cadComplemento').value.trim(),
-        bairro: document.getElementById('cadBairro').value.trim(),
-        cidade: document.getElementById('cadCidade').value.trim()
-      };
+      // MODO EDIÇÃO DE PERFIL / ENDEREÇO
+      if (modoModalAtual === 'perfil' && clienteAtivo) {
+        clienteAtivo.nome = document.getElementById('cadNome').value.trim();
+        clienteAtivo.cep = document.getElementById('cadCep').value.trim();
+        clienteAtivo.rua = document.getElementById('cadRua').value.trim();
+        clienteAtivo.numero = document.getElementById('cadNumero').value.trim();
+        clienteAtivo.complemento = document.getElementById('cadComplemento').value.trim();
+        clienteAtivo.bairro = document.getElementById('cadBairro').value.trim();
+        clienteAtivo.cidade = document.getElementById('cadCidade').value.trim();
 
-      clientesBase[tel] = cliente;
-      localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
-      localStorage.setItem('dona_marmita_cliente', JSON.stringify(cliente));
-      clienteAtivo = cliente;
-      atualizarHeaderCliente();
-      fecharModalCadastro();
-      alert('Cadastro realizado com sucesso! Seus dados de entrega estão protegidos e salvos.');
+        clientesBase[tel] = clienteAtivo;
+        localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        mostrarToast('Endereço de entrega atualizado com sucesso!');
+        return;
+      }
     }
 
+    // LOGIN DO CLIENTE
+    function realizarLogin(e) {
+      e.preventDefault();
+      const tel = document.getElementById('loginTelefone').value.replace(/\D/g, '');
+      const senha = document.getElementById('loginSenha').value;
+      const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
+
+      if (!clientesBase[tel]) {
+        alert('⚠️ Este número de celular não possui cadastro!\n\nPor favor, cadastre-se na aba "Novo Cadastro".');
+        mudarAbaModal('cadastro');
+        document.getElementById('cadTelefone').value = document.getElementById('loginTelefone').value;
+        return;
+      }
+
+      if (clientesBase[tel].senha !== senha) {
+        alert('⚠️ Senha incorreta!\n\nVerifique sua senha ou clique em "Esqueceu a senha?" para recuperá-la via WhatsApp.');
+        return;
+      }
+
+      clienteAtivo = clientesBase[tel];
+      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      atualizarHeaderCliente();
+      fecharModalCadastro();
+      mostrarToast('Bem-vindo de volta, ' + clienteAtivo.nome + '!');
+    }
+
+    // RECUPERAÇÃO DE SENHA POR TOKEN DE 4 DÍGITOS
     let tokenGerado = null;
     function enviarRecuperacao(e) {
       e.preventDefault();
       const tel = document.getElementById('recTelefone').value.replace(/\D/g, '');
       const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
       
+      if (!clientesBase[tel]) {
+        alert('⚠️ Este número de celular não possui cadastro!\n\nPor favor, faça um "Novo Cadastro".');
+        mudarAbaModal('cadastro');
+        return;
+      }
+
       tokenGerado = Math.floor(1000 + Math.random() * 9000).toString();
       const msg = `Olá Dona Marmita! Solicitei recuperação de senha do meu cadastro (${tel}). Meu código de recuperação é: *#${tokenGerado}*`;
       window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -778,7 +963,7 @@
         alert('Senha redefinida com sucesso! Você já está autenticado.');
         fecharModalCadastro();
       };
-    };
+    }
 
     // ==============================================================
     // RENDERIZAÇÃO DO CARDÁPIO DIÁRIO
