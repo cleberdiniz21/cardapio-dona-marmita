@@ -57,13 +57,15 @@
         </div>
       </div>
 
-      <!-- Botão Perfil / Cadastro -->
-      <button onclick="abrirModalCadastro()" 
-              id="btnAbrirPerfil"
-              class="inline-flex items-center gap-1.5 bg-stone-100 hover:bg-orange-50 border border-stone-200 hover:border-orange-300 text-stone-700 hover:text-orange-600 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95">
-        <i class="fa-solid fa-user text-xs"></i>
-        <span id="labelBotaoPerfil">Cadastre-se</span>
-      </button>
+      <!-- Botão Perfil / Cadastro / Logout -->
+      <div id="botoesHeaderCliente" class="flex items-center gap-1.5">
+        <button onclick="abrirModalAuth('cadastro')" 
+                id="btnAbrirPerfil"
+                class="inline-flex items-center gap-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-2xs">
+          <i class="fa-solid fa-user text-xs"></i>
+          <span id="labelBotaoPerfil">Cadastrar / Entrar</span>
+        </button>
+      </div>
     </div>
 
     <!-- SELETOR DINÂMICO DE DIAS DA SEMANA -->
