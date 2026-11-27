@@ -16,6 +16,9 @@
   <!-- GSAP para Animações -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 
+  <!-- Supabase JS Client v2 (Realtime & Auth) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
@@ -57,8 +60,14 @@
         </div>
       </div>
 
-      <!-- Botão Perfil / Cadastro / Logout -->
+      <!-- Botão Perfil / Cadastro / Logout / Rastreio -->
       <div id="botoesHeaderCliente" class="flex items-center gap-1.5">
+        <button onclick="abrirModalRastreio()"
+                id="btnHeaderRastreio"
+                class="hidden inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-2xs">
+          <i class="fa-solid fa-motorcycle text-xs"></i>
+          <span>Rastrear</span>
+        </button>
         <button onclick="abrirModalAuth('cadastro')" 
                 id="btnAbrirPerfil"
                 class="inline-flex items-center gap-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-2xs">
@@ -421,8 +430,117 @@
     </div>
   </div>
 
+  <!-- ============================================================== -->
+  <!-- MODAL DE RASTREIO AO VIVO DO PEDIDO DO CLIENTE                 -->
+  <!-- ============================================================== -->
+  <div id="modalRastreio" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 relative">
+      <button onclick="fecharModalRastreio()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center text-xl mb-2 shadow-inner">
+          <i class="fa-solid fa-bell-concierge"></i>
+        </div>
+        <h3 class="font-extrabold text-stone-900 text-base" id="rastreioTituloPedido">Acompanhar Pedido</h3>
+        <p class="text-[11px] text-stone-500" id="rastreioSubtituloPedido">Status atualizado em tempo real com a nossa cozinha</p>
+      </div>
+
+      <!-- Stepper Visual -->
+      <div class="space-y-3.5 my-4">
+        <!-- 1. Recebido -->
+        <div class="flex items-start gap-3" id="stepRastreioRecebido">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepRecebido">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">1. Pedido Recebido</h4>
+            <p class="text-[10px] text-stone-500">Seu pedido foi registrado no sistema e enviado à atendente.</p>
+          </div>
+        </div>
+
+        <!-- Linha conectora -->
+        <div class="w-0.5 h-3 bg-stone-200 ml-3.5 -my-2.5"></div>
+
+        <!-- 2. Em Preparo -->
+        <div class="flex items-start gap-3" id="stepRastreioPreparo">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepPreparo">
+            <i class="fa-solid fa-fire-burner"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">2. Em Preparação na Cozinha</h4>
+            <p class="text-[10px] text-stone-500">Marmitas e pratos sendo montados com carinho pela equipe.</p>
+          </div>
+        </div>
+
+        <!-- Linha conectora -->
+        <div class="w-0.5 h-3 bg-stone-200 ml-3.5 -my-2.5"></div>
+
+        <!-- 3. Saiu para Entrega -->
+        <div class="flex items-start gap-3" id="stepRastreioEntrega">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepEntrega">
+            <i class="fa-solid fa-motorcycle"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">3. Saiu para Entrega</h4>
+            <p class="text-[10px] text-stone-500">O motoboy já está a caminho do seu endereço!</p>
+          </div>
+        </div>
+
+        <!-- Linha conectora -->
+        <div class="w-0.5 h-3 bg-stone-200 ml-3.5 -my-2.5"></div>
+
+        <!-- 4. Concluído -->
+        <div class="flex items-start gap-3" id="stepRastreioConcluido">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepConcluido">
+            <i class="fa-solid fa-utensils"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">4. Entregue / Concluído</h4>
+            <p class="text-[10px] text-stone-500">Bom apetite! Agradecemos a sua preferência.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumo do Pedido -->
+      <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3 text-xs space-y-1 my-3" id="rastreioResumoCorpo">
+        <!-- Injetado dinamicamente -->
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="falarComAtendenteWhatsApp()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
+          <span>Falar com Atendente</span>
+        </button>
+        <button onclick="fecharModalRastreio()" class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- SCRIPT COMPLETO DA SACOLA E FUNCIONALIDADES -->
   <script>
+    // ==============================================================
+    // CONFIGURAÇÃO SUPABASE REALTIME & CLIENT BIDIRECIONAL
+    // ==============================================================
+    const SUPABASE_URL = "https://zqpghunnipnzndjnvdxe.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxcGdodW5uaXBuem5kam52ZHhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MTMyODcsImV4cCI6MjExMTM4OTI4N30.JwtZnTSKQHD-cMmKR2nmX6wv8G094cmFOWmtUqv8IJw";
+    let sbClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn("Supabase CDN não inicializado:", e);
+    }
+
+    let lojaAbertaConfig = true;
+    let mensagemLojaFechada = "Loja fechada no momento. Atendimento de Segunda a Sábado das 10h50 às 15h.";
+    let rastreioPedidoAtivo = null;
+    let channelRastreio = null;
+
     const DADOS_SEMANA = {"segunda": {"dia_nome": "Segunda-feira", "abreviacao": "Seg", "prato_dia": {"nome": "Virado à Paulista", "descricao": "Bisteca suína dourada, feijão virado tradicional com torresmo, couve refogada, arroz e ovo frito.", "preco_mini": 22.0, "preco_normal": 26.0, "imagem": "virado_a_paulista.jpg", "destaque": true}, "opcoes": [{"nome": "Strogonoff (Carne ou Frango)", "descricao": "Cremoso ao ponto certo, servido com arroz branco e batata palha fininha crocante.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "strogonoff.jpg"}, {"nome": "Contra Filé Acebolado", "descricao": "Bife de contra filé macio grelhado na chapa com cebolas douradas e suculentas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Peito de frango selecionado grelhado leve ou crocante empanado sequinho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Linguiça Acebolada", "descricao": "Linguiça toscana frita artesanalmente com cebolas caramelizadas.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=400&auto=format&fit=crop&q=80"}, {"nome": "Bisteca Suína na Chapa", "descricao": "Bisteca douradinha com tempero caseiro especial de alho e ervas.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "bife_de_pernil.jpg"}]}, "terca": {"dia_nome": "Terça-feira", "abreviacao": "Ter", "prato_dia": {"nome": "Parmegiana de Carne e Frango", "descricao": "Empanado crocante coberto com molho de tomate rústico e farta camada de queijo gratinado.", "preco_mini": 23.0, "preco_normal": 27.0, "imagem": "file_a_parmegiana.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé bovino de primeira grelhado com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Grelhado leve ou crocante empanado no capricho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Dobradinha Tradicional", "descricao": "Receita caipira especial cozida lentamente com feijão branco, linguiça e bacon.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "dobradinha.jpg"}, {"nome": "Linguiça Toscana Frita", "descricao": "Grelhada e tostadinha no ponto perfeito.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=400&auto=format&fit=crop&q=80"}]}, "quarta": {"dia_nome": "Quarta-feira", "abreviacao": "Qua", "prato_dia": {"nome": "Feijoada Completa Tradicional", "descricao": "Feijão preto bem encorpado com carnes nobres, arroz, couve na manteiga, farofa caseira e vinagrete.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "feijoada_completa.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé bovino suculento grelhado na hora.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Temperado com ervas finas da casa.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Panqueca de Carne Moída", "descricao": "Massa artesanal recheada com carne moída bem temperada e molho de tomate.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=400&auto=format&fit=crop&q=80"}, {"nome": "Bife de Pernil Suíno", "descricao": "Pernil macio marinado no limão com tempero caseiro.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "bife_de_pernil.jpg"}, {"nome": "Nhoque ou Rocambole (Consulte)", "descricao": "Massa caseira fresca ao sugo. Consulte disponibilidade do dia.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=400&auto=format&fit=crop&q=80"}]}, "quinta": {"dia_nome": "Quinta-feira", "abreviacao": "Qui", "prato_dia": {"nome": "Costela com Mandioca", "descricao": "Costela bovina macia cozida lentamente até soltar do osso com mandioca cremosa e cheiro verde.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "costela_com_mandioca.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Bife suculento grelhado com cebolas douradas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Grelhado leve ou crocante empanado sequinho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Almôndegas ao Molho", "descricao": "Almôndegas bovinas artesanais cozidas no molho caseiro com queijo ralado.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1529042410759-befb1204b468?w=400&auto=format&fit=crop&q=80"}, {"nome": "Frango Assado com Batatas", "descricao": "Frango marinado assado douradinho com batatas coradas.", "preco_mini": 20.0, "preco_normal": 24.0, "imagem": "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=400&auto=format&fit=crop&q=80"}]}, "sexta": {"dia_nome": "Sexta-feira", "abreviacao": "Sex", "prato_dia": {"nome": "Filé de Peixe Empanado", "descricao": "Filé de peixe fresco empanado com crosta dourada e crocante, servido com gomos de limão.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=500&auto=format&fit=crop&q=80", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé especial grelhado com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Carne de Panela com Batatas", "descricao": "Carne bovina bem macia cozida no caldo caseiro encorpado.", "preco_mini": 21.0, "preco_normal": 25.0, "imagem": "costela_com_mandioca.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Filé macio grelhado ou empanado crocante.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Frango ao Molho", "descricao": "Frango cozido na panela com legumes e cheiro verde fresco.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=400&auto=format&fit=crop&q=80"}]}, "sabado": {"dia_nome": "Sábado", "abreviacao": "Sáb", "prato_dia": {"nome": "Feijoada Completa Especial de Sábado", "descricao": "Aqueça seu fim de semana com a feijoada completa mais famosa da cidade!", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "feijoada_completa.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé grelhado no capricho com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Filé de frango sequinho e saboroso.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Prato Especial do Chefe", "descricao": "Consulte as opções adicionais de carnes assadas para o sábado.", "preco_mini": 22.0, "preco_normal": 26.0, "imagem": "costela_com_mandioca.jpg"}]}};
     const BEBIDAS = [
       {"id": 387, "nome": "Coca-Cola Lata 350ml", "preco": 7.0, "descricao": "Refrigerante Coca-Cola lata gelada", "imagem": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=300&auto=format&fit=crop&q=80"},
@@ -582,42 +700,248 @@
       `).join('');
     }
 
-    function finalizarPedidoZap() {
+    async function finalizarPedidoZap() {
       if (sacola.length === 0) return;
       if (!clienteAtivo || !clienteAtivo.nome || !clienteAtivo.rua) {
         abrirModalCadastro();
         return;
       }
 
+      if (!lojaAbertaConfig) {
+        alert(`⚠️ LOJA FECHADA NO MOMENTO:\n\n${mensagemLojaFechada}\n\nNovos pedidos não podem ser enviados enquanto a loja estiver fechada.`);
+        return;
+      }
+
       const obs = document.getElementById('obsPedido').value.trim();
       const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
       const totalValor = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
+      const numPedido = 'PED-' + Math.floor(100000 + Math.random() * 900000);
 
+      // Prepara itens estruturados
+      const itensEstruturados = sacola.map(item => ({
+        id: item.id,
+        nome: item.nome,
+        tamanho: item.tamanho || 'PADRAO',
+        preco: Number(item.preco),
+        qtd: Number(item.qtd),
+        subtotal: Number(item.preco * item.qtd)
+      }));
+
+      const endCompleto = `${clienteAtivo.rua}, ${clienteAtivo.numero}${clienteAtivo.complemento ? ' (' + clienteAtivo.complemento + ')' : ''} - ${clienteAtivo.bairro}, ${clienteAtivo.cidade || 'São José dos Campos/SP'}`;
+
+      // 1. Grava no Supabase (pedidos_online) para o KDS do sistema receber instantaneamente
+      if (sbClient) {
+        try {
+          const { data: pedidoGravado, error: errPed } = await sbClient.from('pedidos_online').insert([{
+            numero_pedido: numPedido,
+            cliente_id: clienteAtivo.id || null,
+            cliente_nome: clienteAtivo.nome,
+            cliente_celular: clienteAtivo.telefone || clienteAtivo.celular,
+            itens_json: itensEstruturados,
+            total: totalValor,
+            forma_pagamento: formaPagto,
+            endereco_entrega: endCompleto,
+            observacoes: obs,
+            status: 'RECEBIDO',
+            sincronizado_local: false
+          }]).select().single();
+
+          if (errPed) {
+            console.warn("Aviso ao inserir pedido no Supabase:", errPed);
+          } else {
+            console.log("✓ Pedido online gravado no Supabase com sucesso:", pedidoGravado);
+          }
+        } catch (errSupabase) {
+          console.warn("Falha de rede ao conectar com Supabase:", errSupabase);
+        }
+      }
+
+      // 2. Prepara mensagem complementar do WhatsApp
       let msg = `🍲 *NOVO PEDIDO DE ALMOÇO - DONA MARMITA*\n`;
+      msg += `📋 *PEDIDO #${numPedido}*\n`;
       msg += `------------------------------------------\n`;
-      
       sacola.forEach(item => {
         const tamStr = item.tamanho ? ` (${item.tamanho})` : '';
         const subtotal = item.preco * item.qtd;
         msg += `• ${item.qtd}x *${item.nome}${tamStr}* — R$ ${subtotal.toFixed(2).replace('.', ',')}\n`;
       });
-
       msg += `------------------------------------------\n`;
       msg += `💰 *TOTAL: R$ ${totalValor.toFixed(2).replace('.', ',')}*\n`;
       msg += `💳 *PAGAMENTO:* ${formaPagto}\n`;
-      if (obs) {
-        msg += `📝 *OBSERVAÇÃO:* ${obs}\n`;
-      }
-
+      if (obs) msg += `📝 *OBSERVAÇÃO:* ${obs}\n`;
       msg += `\n📍 *DADOS DE ENTREGA:*\n`;
       msg += `Cliente: ${clienteAtivo.nome}\n`;
-      msg += `Telefone: ${clienteAtivo.telefone}\n`;
-      msg += `Endereço: ${clienteAtivo.rua}, ${clienteAtivo.numero}${clienteAtivo.complemento ? ' (' + clienteAtivo.complemento + ')' : ''}\n`;
-      msg += `Bairro: ${clienteAtivo.bairro} - São José dos Campos/SP\n`;
-      msg += `CEP: ${clienteAtivo.cep}\n`;
+      msg += `Telefone: ${clienteAtivo.telefone || clienteAtivo.celular}\n`;
+      msg += `Endereço: ${endCompleto}\n`;
+      msg += `CEP: ${clienteAtivo.cep || ''}\n`;
 
+      // 3. Inicia Rastreio ao Vivo
+      iniciarRastreioPedido(numPedido, totalValor, formaPagto, itensEstruturados, endCompleto);
+
+      // 4. Dispara WhatsApp como confirmação complementar
       window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+
+      // 5. Limpa Sacola e abre Rastreio
+      sacola = [];
+      atualizarSacolaUI();
       fecharModalSacola();
+      abrirModalRastreio();
+      mostrarToast(`Pedido #${numPedido} enviado com sucesso!`);
+    }
+
+    // ==============================================================
+    // RASTREIO DE PEDIDOS AO VIVO (SUPABASE REALTIME)
+    // ==============================================================
+    function iniciarRastreioPedido(numeroPedido, total, formaPagto, itens, endereco) {
+      rastreioPedidoAtivo = {
+        numero_pedido: numeroPedido,
+        total: total,
+        forma_pagamento: formaPagto,
+        itens: itens,
+        endereco: endereco,
+        status: 'RECEBIDO',
+        timestamp: Date.now()
+      };
+      localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(rastreioPedidoAtivo));
+      atualizarBotaoHeaderRastreio();
+      atualizarRastreioUI('RECEBIDO');
+      escutarStatusPedidoRealtime(numeroPedido);
+    }
+
+    function atualizarBotaoHeaderRastreio() {
+      const btn = document.getElementById('btnHeaderRastreio');
+      if (!btn) return;
+      if (rastreioPedidoAtivo && rastreioPedidoAtivo.status !== 'CONCLUIDO' && rastreioPedidoAtivo.status !== 'CANCELADO') {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function abrirModalRastreio() {
+      if (!rastreioPedidoAtivo) {
+        const salvo = localStorage.getItem('dona_marmita_ultimo_pedido');
+        if (salvo) {
+          try { rastreioPedidoAtivo = JSON.parse(salvo); } catch(e){}
+        }
+      }
+      if (!rastreioPedidoAtivo) {
+        alert('Você não possui nenhum pedido em andamento no momento.');
+        return;
+      }
+      const modal = document.getElementById('modalRastreio');
+      modal.classList.remove('hidden');
+      document.getElementById('rastreioTituloPedido').innerText = `Pedido #${rastreioPedidoAtivo.numero_pedido}`;
+      
+      const resumoEl = document.getElementById('rastreioResumoCorpo');
+      if (resumoEl) {
+        resumoEl.innerHTML = `
+          <div class="flex justify-between font-bold text-stone-900 border-b border-stone-200 pb-1 mb-1">
+            <span>Total: R$ ${Number(rastreioPedidoAtivo.total || 0).toFixed(2).replace('.', ',')}</span>
+            <span class="text-orange-600">${rastreioPedidoAtivo.forma_pagamento || 'PIX'}</span>
+          </div>
+          <div class="text-[10px] text-stone-500 truncate">📍 ${rastreioPedidoAtivo.endereco || 'Endereço cadastrado'}</div>
+        `;
+      }
+      atualizarRastreioUI(rastreioPedidoAtivo.status);
+      escutarStatusPedidoRealtime(rastreioPedidoAtivo.numero_pedido);
+    }
+
+    function fecharModalRastreio() {
+      const modal = document.getElementById('modalRastreio');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function falarComAtendenteWhatsApp() {
+      const num = rastreioPedidoAtivo ? rastreioPedidoAtivo.numero_pedido : '';
+      const msg = `Olá Dona Marmita! Gostaria de falar sobre o meu pedido online #${num}.`;
+      window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function atualizarRastreioUI(status) {
+      if (!status) status = 'RECEBIDO';
+      const statusUpper = status.toUpperCase();
+
+      const stRecebido = document.getElementById('iconStepRecebido');
+      const stPreparo = document.getElementById('iconStepPreparo');
+      const stEntrega = document.getElementById('iconStepEntrega');
+      const stConcluido = document.getElementById('iconStepConcluido');
+
+      const subtitulo = document.getElementById('rastreioSubtituloPedido');
+
+      // Reseta todos para neutro
+      [stRecebido, stPreparo, stEntrega, stConcluido].forEach(el => {
+        if (!el) return;
+        el.className = 'w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors';
+      });
+
+      if (statusUpper === 'RECEBIDO' || statusUpper === 'NOVO') {
+        if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
+        if (subtitulo) subtitulo.innerText = 'Pedido recebido pelo restaurante. Aguardando preparo...';
+      } else if (statusUpper === 'EM_PREPARO') {
+        if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        if (stPreparo) stPreparo.className = 'w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
+        if (subtitulo) subtitulo.innerText = 'Cozinha a todo vapor preparando seu pedido!';
+      } else if (statusUpper === 'SAIU_ENTREGA' || statusUpper === 'PRONTO' || statusUpper === 'EM_ENTREGA') {
+        if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        if (stPreparo) stPreparo.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        if (stEntrega) stEntrega.className = 'w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
+        if (subtitulo) subtitulo.innerText = 'Seu pedido saiu para entrega com o nosso entregador!';
+      } else if (statusUpper === 'CONCLUIDO' || statusUpper === 'ENTREGUE') {
+        [stRecebido, stPreparo, stEntrega, stConcluido].forEach(el => {
+          if (el) el.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        });
+        if (subtitulo) subtitulo.innerText = 'Pedido entregue com sucesso! Bom apetite!';
+      } else if (statusUpper === 'CANCELADO') {
+        if (subtitulo) subtitulo.innerText = 'Este pedido foi cancelado.';
+      }
+    }
+
+    let intervalPollingRastreio = null;
+    function escutarStatusPedidoRealtime(numPedido) {
+      if (!sbClient || !numPedido) return;
+
+      // 1. Escuta via Supabase Realtime Channel
+      if (!channelRastreio) {
+        channelRastreio = sbClient.channel(`rastreio-${numPedido}`)
+          .on(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'pedidos_online', filter: `numero_pedido=eq.${numPedido}` },
+            (payload) => {
+              if (payload.new && payload.new.status) {
+                if (rastreioPedidoAtivo) {
+                  rastreioPedidoAtivo.status = payload.new.status;
+                  localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(rastreioPedidoAtivo));
+                }
+                atualizarRastreioUI(payload.new.status);
+                atualizarBotaoHeaderRastreio();
+                mostrarToast(`Status do Pedido #${numPedido}: ${payload.new.status}`);
+              }
+            }
+          )
+          .subscribe();
+      }
+
+      // 2. Polling de fallback a cada 5s para máxima resiliência
+      if (!intervalPollingRastreio) {
+        intervalPollingRastreio = setInterval(async () => {
+          if (!rastreioPedidoAtivo || rastreioPedidoAtivo.status === 'CONCLUIDO' || rastreioPedidoAtivo.status === 'CANCELADO') {
+            clearInterval(intervalPollingRastreio);
+            intervalPollingRastreio = null;
+            return;
+          }
+          try {
+            const { data, error } = await sbClient.from('pedidos_online').select('status').eq('numero_pedido', numPedido).maybeSingle();
+            if (data && data.status && data.status !== rastreioPedidoAtivo.status) {
+              rastreioPedidoAtivo.status = data.status;
+              localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(rastreioPedidoAtivo));
+              atualizarRastreioUI(data.status);
+              atualizarBotaoHeaderRastreio();
+              mostrarToast(`Status do Pedido: ${data.status}`);
+            }
+          } catch(e) {}
+        }, 5000);
+      }
     }
 
     function mostrarToast(txt) {
@@ -818,16 +1142,80 @@
       }
     }
 
-    // TRAVA ABSOLUTA DE CADASTRO ÚNICO POR CELULAR
-    function salvarCadastro(e) {
+    // ==============================================================
+    // CONTROLE DE LOJA ABERTA / FECHADA & PRODUTOS (SUPABASE)
+    // ==============================================================
+    async function checarStatusLojaSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.from('config_loja').select('*').eq('id', 1).maybeSingle();
+        if (data) {
+          lojaAbertaConfig = (data.loja_aberta !== false);
+          if (data.mensagem_fechada) {
+            mensagemLojaFechada = data.mensagem_fechada;
+          }
+          atualizarBadgeLojaUI(lojaAbertaConfig, mensagemLojaFechada);
+        }
+      } catch (e) {
+        console.warn("Aviso checando config_loja:", e);
+      }
+    }
+
+    function atualizarBadgeLojaUI(aberta, mensagem) {
+      const badgeDot = document.getElementById('badgeDot');
+      const badgeTexto = document.getElementById('badgeTexto');
+      const banner = document.getElementById('bannerAlerta');
+
+      if (aberta) {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+        if (badgeTexto) badgeTexto.innerText = 'Loja Aberta';
+        if (banner) banner.innerHTML = '';
+      } else {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        if (badgeTexto) badgeTexto.innerText = 'Fechado';
+        if (banner) {
+          banner.innerHTML = `
+            <div class="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
+              <i class="fa-solid fa-clock text-rose-600 text-sm shrink-0"></i>
+              <span>${mensagem || 'Loja fechada no momento.'}</span>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // TRAVA ABSOLUTA DE CADASTRO ÚNICO POR CELULAR (SUPABASE + LOCALSTORAGE)
+    async function salvarCadastro(e) {
       e.preventDefault();
       const tel = document.getElementById('cadTelefone').value.replace(/\D/g, '');
       const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
 
       // MODO NOVO CADASTRO: VERIFICA SE O CELULAR JÁ FOI CADASTRADO ANTERIORMENTE
       if (modoModalAtual === 'cadastro') {
+        const btnSalvar = document.getElementById('btnSalvarCadastro');
+        if (btnSalvar) btnSalvar.disabled = true;
+
+        // 1. Verificação de unicidade no Supabase
+        if (sbClient) {
+          try {
+            const { data: cliExistente } = await sbClient.from('clientes').select('id, celular, nome').eq('celular', tel).maybeSingle();
+            if (cliExistente) {
+              alert(`⚠️ BLOQUEIO DE SEGURANÇA:\n\nO número de celular (${tel}) já está cadastrado em nosso sistema!\n\nNão é permitido criar múltiplos cadastros com o mesmo celular.\n\nPor favor, faça Login com sua senha na aba "Já sou Cliente" ou solicite a recuperação de senha.`);
+              if (btnSalvar) btnSalvar.disabled = false;
+              mudarAbaModal('login');
+              document.getElementById('loginTelefone').value = document.getElementById('cadTelefone').value;
+              document.getElementById('loginSenha').focus();
+              return;
+            }
+          } catch (errDb) {
+            console.warn("Verificando localmente devido a falha de rede:", errDb);
+          }
+        }
+
+        // 2. Verificação de unicidade no banco local
         if (clientesBase[tel]) {
           alert(`⚠️ BLOQUEIO DE SEGURANÇA:\n\nO número de celular (${tel}) já está cadastrado em nosso sistema!\n\nNão é permitido criar múltiplos cadastros com o mesmo celular.\n\nPor favor, faça Login com sua senha na aba "Já sou Cliente" ou solicite a recuperação de senha.`);
+          if (btnSalvar) btnSalvar.disabled = false;
           mudarAbaModal('login');
           document.getElementById('loginTelefone').value = document.getElementById('cadTelefone').value;
           document.getElementById('loginSenha').focus();
@@ -837,13 +1225,11 @@
         const senha = document.getElementById('cadSenha').value;
         if (!senha || senha.trim().length < 3) {
           alert('Por favor, defina uma senha de acesso com no mínimo 3 dígitos.');
+          if (btnSalvar) btnSalvar.disabled = false;
           return;
         }
 
-        const novoCliente = {
-          nome: document.getElementById('cadNome').value.trim(),
-          telefone: document.getElementById('cadTelefone').value.trim(),
-          senha: senha,
+        const enderecoObj = {
           cep: document.getElementById('cadCep').value.trim(),
           rua: document.getElementById('cadRua').value.trim(),
           numero: document.getElementById('cadNumero').value.trim(),
@@ -852,10 +1238,44 @@
           cidade: document.getElementById('cadCidade').value.trim()
         };
 
+        const nome = document.getElementById('cadNome').value.trim();
+        let supabaseId = null;
+
+        // 3. Grava no Supabase
+        if (sbClient) {
+          try {
+            const { data: novoCli, error: errIns } = await sbClient.from('clientes').insert([{
+              celular: tel,
+              nome: nome,
+              senha_hash: senha,
+              endereco: enderecoObj
+            }]).select().single();
+
+            if (novoCli) supabaseId = novoCli.id;
+          } catch (errSave) {
+            console.warn("Aviso ao persistir cliente no Supabase:", errSave);
+          }
+        }
+
+        const novoCliente = {
+          id: supabaseId,
+          nome: nome,
+          telefone: document.getElementById('cadTelefone').value.trim(),
+          celular: tel,
+          senha: senha,
+          cep: enderecoObj.cep,
+          rua: enderecoObj.rua,
+          numero: enderecoObj.numero,
+          complemento: enderecoObj.complemento,
+          bairro: enderecoObj.bairro,
+          cidade: enderecoObj.cidade
+        };
+
         clientesBase[tel] = novoCliente;
         localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
         localStorage.setItem('dona_marmita_cliente', JSON.stringify(novoCliente));
         clienteAtivo = novoCliente;
+        if (btnSalvar) btnSalvar.disabled = false;
         atualizarHeaderCliente();
         fecharModalCadastro();
         alert('Cadastro realizado com sucesso! Seu celular agora é sua chave de acesso segura.');
@@ -873,6 +1293,22 @@
         clienteAtivo.bairro = document.getElementById('cadBairro').value.trim();
         clienteAtivo.cidade = document.getElementById('cadCidade').value.trim();
 
+        if (sbClient) {
+          try {
+            await sbClient.from('clientes').update({
+              nome: clienteAtivo.nome,
+              endereco: {
+                cep: clienteAtivo.cep,
+                rua: clienteAtivo.rua,
+                numero: clienteAtivo.numero,
+                complemento: clienteAtivo.complemento,
+                bairro: clienteAtivo.bairro,
+                cidade: clienteAtivo.cidade
+              }
+            }).eq('celular', tel);
+          } catch (e) {}
+        }
+
         clientesBase[tel] = clienteAtivo;
         localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
         localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
@@ -883,13 +1319,50 @@
       }
     }
 
-    // LOGIN DO CLIENTE
-    function realizarLogin(e) {
+    // LOGIN DO CLIENTE (SUPABASE + LOCALSTORAGE)
+    async function realizarLogin(e) {
       e.preventDefault();
       const tel = document.getElementById('loginTelefone').value.replace(/\D/g, '');
       const senha = document.getElementById('loginSenha').value;
       const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
 
+      // 1. Tenta autenticar no Supabase
+      if (sbClient) {
+        try {
+          const { data: cli, error } = await sbClient.from('clientes').select('*').eq('celular', tel).maybeSingle();
+          if (cli) {
+            if (cli.senha_hash && cli.senha_hash !== senha) {
+              alert('⚠️ Senha incorreta!\n\nVerifique sua senha ou solicite a recuperação via WhatsApp.');
+              return;
+            }
+            const end = cli.endereco || {};
+            clienteAtivo = {
+              id: cli.id,
+              nome: cli.nome,
+              telefone: cli.celular,
+              celular: cli.celular,
+              senha: cli.senha_hash,
+              cep: end.cep || '',
+              rua: end.rua || '',
+              numero: end.numero || '',
+              complemento: end.complemento || '',
+              bairro: end.bairro || '',
+              cidade: end.cidade || 'São José dos Campos/SP'
+            };
+            clientesBase[tel] = clienteAtivo;
+            localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
+            localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+            atualizarHeaderCliente();
+            fecharModalCadastro();
+            mostrarToast('Bem-vindo de volta, ' + clienteAtivo.nome + '!');
+            return;
+          }
+        } catch (errLogin) {
+          console.warn("Falha ao checar login no Supabase, tentando base local:", errLogin);
+        }
+      }
+
+      // 2. Fallback base local
       if (!clientesBase[tel]) {
         alert('⚠️ Este número de celular não possui cadastro!\n\nPor favor, cadastre-se na aba "Novo Cadastro".');
         mudarAbaModal('cadastro');
@@ -916,12 +1389,6 @@
       const tel = document.getElementById('recTelefone').value.replace(/\D/g, '');
       const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
       
-      if (!clientesBase[tel]) {
-        alert('⚠️ Este número de celular não possui cadastro!\n\nPor favor, faça um "Novo Cadastro".');
-        mudarAbaModal('cadastro');
-        return;
-      }
-
       tokenGerado = Math.floor(1000 + Math.random() * 9000).toString();
       const msg = `Olá Dona Marmita! Solicitei recuperação de senha do meu cadastro (${tel}). Meu código de recuperação é: *#${tokenGerado}*`;
       window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -945,7 +1412,7 @@
       `;
 
       document.getElementById('btnAcaoRecuperar').innerHTML = '<span>Validar Código & Salvar Senha</span>';
-      document.getElementById('formRecuperarSenha').onsubmit = (ev) => {
+      document.getElementById('formRecuperarSenha').onsubmit = async (ev) => {
         ev.preventDefault();
         const digitado = document.getElementById('recTokenInput').value.trim();
         const novaSenha = document.getElementById('recNovaSenha').value;
@@ -953,6 +1420,13 @@
         if (digitado !== tokenGerado) {
           alert('Código de verificação incorreto! Digite os 4 números enviados para o seu WhatsApp.');
           return;
+        }
+
+        // Atualiza no Supabase
+        if (sbClient) {
+          try {
+            await sbClient.from('clientes').update({ senha_hash: novaSenha }).eq('celular', tel);
+          } catch(e){}
         }
 
         if (clientesBase[tel]) {
@@ -1154,6 +1628,32 @@
     renderConteudoDia(true);
     renderSobremesas();
     renderBebidas();
+
+    // Inicialização e Monitoramento Supabase Realtime
+    checarStatusLojaSupabase();
+    try {
+      const salvo = localStorage.getItem('dona_marmita_ultimo_pedido');
+      if (salvo) {
+        rastreioPedidoAtivo = JSON.parse(salvo);
+        atualizarBotaoHeaderRastreio();
+        if (rastreioPedidoAtivo && rastreioPedidoAtivo.numero_pedido) {
+          escutarStatusPedidoRealtime(rastreioPedidoAtivo.numero_pedido);
+        }
+      }
+    } catch(e){}
+
+    if (sbClient) {
+      // Monitora abertura/fechamento da loja em tempo real
+      sbClient.channel('config-loja-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'config_loja' }, (payload) => {
+          if (payload.new) {
+            lojaAbertaConfig = (payload.new.loja_aberta !== false);
+            mensagemLojaFechada = payload.new.mensagem_fechada || mensagemLojaFechada;
+            atualizarBadgeLojaUI(lojaAbertaConfig, mensagemLojaFechada);
+          }
+        })
+        .subscribe();
+    }
   </script>
 </body>
 </html>
