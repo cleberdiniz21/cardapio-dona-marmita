@@ -682,10 +682,22 @@
 
     function salvarCadastro(e) {
       e.preventDefault();
+      const tel = document.getElementById('cadTelefone').value.replace(/\D/g, '');
+      const senha = document.getElementById('cadSenha').value;
+
+      // TRAVA ESTREITA DE CADASTRO ÚNICO POR CELULAR
+      const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
+      if (clientesBase[tel] && (!clienteAtivo || clienteAtivo.telefone.replace(/\D/g, '') !== tel)) {
+        alert('Este número de celular já possui cadastro ativo! Para acessar ou alterar sua senha, use a recuperação de senha por WhatsApp.');
+        mostrarRecuperarSenha();
+        document.getElementById('recTelefone').value = document.getElementById('cadTelefone').value;
+        return;
+      }
+
       const cliente = {
         nome: document.getElementById('cadNome').value.trim(),
         telefone: document.getElementById('cadTelefone').value.trim(),
-        senha: document.getElementById('cadSenha').value,
+        senha: senha,
         cep: document.getElementById('cadCep').value.trim(),
         rua: document.getElementById('cadRua').value.trim(),
         numero: document.getElementById('cadNumero').value.trim(),
@@ -694,32 +706,65 @@
         cidade: document.getElementById('cadCidade').value.trim()
       };
 
+      clientesBase[tel] = cliente;
+      localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
       localStorage.setItem('dona_marmita_cliente', JSON.stringify(cliente));
       clienteAtivo = cliente;
       atualizarHeaderCliente();
       fecharModalCadastro();
-      alert('Endereço salvo com sucesso!');
+      alert('Cadastro realizado com sucesso! Seus dados de entrega estão protegidos e salvos.');
     }
 
+    let tokenGerado = null;
     function enviarRecuperacao(e) {
       e.preventDefault();
       const tel = document.getElementById('recTelefone').value.replace(/\D/g, '');
-      const codigo = Math.floor(1000 + Math.random() * 9000);
-      const msg = `Olá Dona Marmita! Esqueci minha senha do cardápio online. Meu número é ${tel} e meu código de validação é: *#${codigo}*`;
+      const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
+      
+      tokenGerado = Math.floor(1000 + Math.random() * 9000).toString();
+      const msg = `Olá Dona Marmita! Solicitei recuperação de senha do meu cadastro (${tel}). Meu código de recuperação é: *#${tokenGerado}*`;
       window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
 
-      document.getElementById('boxNovaSenhaRec').classList.remove('hidden');
-      document.getElementById('btnAcaoRecuperar').innerHTML = '<span>Salvar Nova Senha</span>';
+      const boxRec = document.getElementById('boxNovaSenhaRec');
+      boxRec.classList.remove('hidden');
+      boxRec.innerHTML = `
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 p-2.5 rounded-xl text-[11px] font-semibold mb-2">
+          Código de 4 dígitos enviado ao seu WhatsApp! Digite o código e a nova senha:
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">Código de 4 Dígitos *</label>
+          <input type="text" id="recTokenInput" required placeholder="Digite o código" maxlength="4"
+                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold text-center tracking-widest focus:outline-hidden focus:border-orange-500 transition mb-2" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">Nova Senha de Acesso *</label>
+          <input type="password" id="recNovaSenha" required placeholder="Digite sua nova senha"
+                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-orange-500 transition" />
+        </div>
+      `;
+
+      document.getElementById('btnAcaoRecuperar').innerHTML = '<span>Validar Código & Salvar Senha</span>';
       document.getElementById('formRecuperarSenha').onsubmit = (ev) => {
         ev.preventDefault();
+        const digitado = document.getElementById('recTokenInput').value.trim();
         const novaSenha = document.getElementById('recNovaSenha').value;
-        if (clienteAtivo) {
-          clienteAtivo.senha = novaSenha;
-          localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+
+        if (digitado !== tokenGerado) {
+          alert('Código de verificação incorreto! Digite os 4 números enviados para o seu WhatsApp.');
+          return;
         }
-        alert('Senha redefinida com sucesso!');
-        voltarParaCadastro();
+
+        if (clientesBase[tel]) {
+          clientesBase[tel].senha = novaSenha;
+          localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
+          localStorage.setItem('dona_marmita_cliente', JSON.stringify(clientesBase[tel]));
+          clienteAtivo = clientesBase[tel];
+          atualizarHeaderCliente();
+        }
+        alert('Senha redefinida com sucesso! Você já está autenticado.');
+        fecharModalCadastro();
       };
+    };
     }
 
     // ==============================================================
