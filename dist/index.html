@@ -40,7 +40,7 @@
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-2xs" id="mainHeader">
     <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-food flex items-center justify-center text-white font-black text-xl shadow-md shadow-orange-500/25">
+        <div onclick="registrarCliqueLogoDM()" title="Dona Marmita (Toque 5x para Modo Teste)" class="cursor-pointer select-none w-11 h-11 rounded-2xl bg-gradient-food flex items-center justify-center text-white font-black text-xl shadow-md shadow-orange-500/25 active:scale-95 transition-all">
           DM
         </div>
         <div>
@@ -239,6 +239,9 @@
             Alterar
           </button>
         </div>
+
+        <!-- Aviso Dinâmico de Horário de Entrega ou Bloqueio -->
+        <div id="avisoSacolaHorarioEntrega" class="hidden my-2"></div>
 
         <!-- Botão Final Enviar Pedido Diretamente para o Restaurante (KDS) -->
         <button id="btnEnviarPedidoRestaurante" onclick="enviarPedidoParaRestaurante()" 
@@ -528,6 +531,9 @@
     const SUPABASE_URL = "https://zqpghunnipnzndjnvdxe.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxcGdodW5uaXBuem5kam52ZHhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MTMyODcsImV4cCI6MjExMTM4OTI4N30.JwtZnTSKQHD-cMmKR2nmX6wv8G094cmFOWmtUqv8IJw";
     let sbClient = null;
+    let sbConexaoAtiva = false;
+    let sbMotivoFalha = null;
+
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
         sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -537,9 +543,141 @@
     }
 
     let lojaAbertaConfig = true;
-    let mensagemLojaFechada = "Loja fechada no momento. Atendimento de Segunda a Sábado das 10h50 às 15h.";
+    let mensagemLojaFechada = "Loja fechada no momento. Atendimento de Segunda a Sábado a partir das 07h00.";
     let rastreioPedidoAtivo = null;
     let channelRastreio = null;
+
+    // ==============================================================
+    // CONFIGURAÇÃO DE HORÁRIOS & JANELAS DE ATENDIMENTO
+    // ==============================================================
+    const HORARIO_REGRAS = {
+      horaInicioPedidosMinutos: 7 * 60,         // 07:00 da manhã (420 min)
+      horaFimPedidosMinutos: 14 * 60 + 15,      // 14:15 da tarde (855 min)
+      horaInicioEntregasMinutos: 11 * 60,       // 11:00 da manhã (660 min)
+      horaFimEntregasMinutos: 14 * 60 + 30,     // 14:30 da tarde (870 min)
+      horaInicioPedidosStr: "07:00",
+      horaFimPedidosStr: "14:15",
+      horaInicioEntregasStr: "11:00",
+      horaFimEntregasStr: "14:30",
+      diasFuncionamento: [1, 2, 3, 4, 5, 6]     // Segunda (1) a Sábado (6)
+    };
+
+    // ==============================================================
+    // MÓDULO DE TESTE (TEST MODE)
+    // ==============================================================
+    const _urlParams = new URLSearchParams(window.location.search);
+    let MODO_TESTE = _urlParams.get('modo') === 'teste' || 
+                     _urlParams.get('teste') === '1' || 
+                     _urlParams.get('dev') === 'true' || 
+                     localStorage.getItem('dm_modo_teste') === 'true';
+
+    let _cliquesLogoDM = 0;
+    let _timerCliqueLogoDM = null;
+    function registrarCliqueLogoDM() {
+      _cliquesLogoDM++;
+      clearTimeout(_timerCliqueLogoDM);
+      _timerCliqueLogoDM = setTimeout(() => { _cliquesLogoDM = 0; }, 2500);
+      if (_cliquesLogoDM >= 5) {
+        _cliquesLogoDM = 0;
+        alternarModoTeste();
+      }
+    }
+
+    function alternarModoTeste() {
+      MODO_TESTE = !MODO_TESTE;
+      localStorage.setItem('dm_modo_teste', MODO_TESTE ? 'true' : 'false');
+      atualizarBannerAtendimentoUI();
+      atualizarSacolaUI();
+      if (MODO_TESTE) {
+        alert("🛠️ MODO DE TESTE ATIVADO!\n\nAs restrições de horário e fechamento foram liberadas.\nTodos os pedidos enviados receberão a identificação [TESTE].");
+      } else {
+        alert("Modo de Teste desativado. Regras de horário e loja restabelecidas.");
+      }
+    }
+
+    function obterHorarioAtualSP() {
+      try {
+        const agora = new Date();
+        const spTimeStr = agora.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" });
+        return new Date(spTimeStr);
+      } catch (e) {
+        return new Date();
+      }
+    }
+
+    function verificarJanelaAtendimento() {
+      if (MODO_TESTE) {
+        return {
+          aberto: true,
+          fase: "TESTE",
+          mensagemAviso: "🛠️ MODO DE TESTE ATIVO — Travas de horário e fechamento de loja ignoradas para testes.",
+          podeEnviar: true,
+          avisoEntrega: "Modo de teste: pedidos não serão cobrados nem preparados para consumo real."
+        };
+      }
+
+      if (!lojaAbertaConfig) {
+        return {
+          aberto: false,
+          fase: "FECHADA_MANUAL",
+          mensagemAviso: mensagemLojaFechada || "Loja fechada no momento pelo restaurante.",
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      const agora = obterHorarioAtualSP();
+      const diaSemana = agora.getDay(); // 0 = Domingo
+      const minutosAtuais = agora.getHours() * 60 + agora.getMinutes();
+
+      if (!HORARIO_REGRAS.diasFuncionamento.includes(diaSemana)) {
+        return {
+          aberto: false,
+          fase: "DOMINGO_FECHADO",
+          mensagemAviso: "Aos domingos o restaurante não abre. Atendimento de Segunda a Sábado a partir das 07h00.",
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      if (minutosAtuais < HORARIO_REGRAS.horaInicioPedidosMinutos) {
+        return {
+          aberto: false,
+          fase: "ANTES_DO_HORARIO",
+          mensagemAviso: `Recebimento de pedidos abre às ${HORARIO_REGRAS.horaInicioPedidosStr}. Nossas entregas iniciam às ${HORARIO_REGRAS.horaInicioEntregasStr}.`,
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      if (minutosAtuais > HORARIO_REGRAS.horaFimPedidosMinutos) {
+        return {
+          aberto: false,
+          fase: "ENCERRADO_DO_DIA",
+          mensagemAviso: `Recebimento de pedidos do almoço de hoje encerrado às ${HORARIO_REGRAS.horaFimPedidosStr}. Retornaremos no próximo dia útil a partir das ${HORARIO_REGRAS.horaInicioPedidosStr}.`,
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      if (minutosAtuais < HORARIO_REGRAS.horaInicioEntregasMinutos) {
+        return {
+          aberto: true,
+          fase: "PEDIDOS_ANTECIPADOS",
+          mensagemAviso: `📦 Recebendo pedidos de almoço (${HORARIO_REGRAS.horaInicioPedidosStr} às ${HORARIO_REGRAS.horaFimPedidosStr}) • 🛵 Entregas a partir das ${HORARIO_REGRAS.horaInicioEntregasStr} até ${HORARIO_REGRAS.horaFimEntregasStr}`,
+          podeEnviar: true,
+          avisoEntrega: `🛵 Nossas entregas iniciam às ${HORARIO_REGRAS.horaInicioEntregasStr}. Seu pedido entrará na fila de preparo prioritário!`
+        };
+      }
+
+      return {
+        aberto: true,
+        fase: "ENTREGAS_EM_ANDAMENTO",
+        mensagemAviso: `🛵 Entregas e Pedidos em Andamento • Pedidos até ${HORARIO_REGRAS.horaFimPedidosStr} • Entregas até ${HORARIO_REGRAS.horaFimEntregasStr}`,
+        podeEnviar: true,
+        avisoEntrega: `🛵 Entregas em andamento (até ${HORARIO_REGRAS.horaFimEntregasStr}). Seu pedido será preparado e despachado.`
+      };
+    }
 
     const DADOS_SEMANA = {"segunda": {"dia_nome": "Segunda-feira", "abreviacao": "Seg", "prato_dia": {"nome": "Virado à Paulista", "descricao": "Bisteca suína dourada, feijão virado tradicional com torresmo, couve refogada, arroz e ovo frito.", "preco_mini": 22.0, "preco_normal": 26.0, "imagem": "virado_a_paulista.jpg", "destaque": true}, "opcoes": [{"nome": "Strogonoff (Carne ou Frango)", "descricao": "Cremoso ao ponto certo, servido com arroz branco e batata palha fininha crocante.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "strogonoff.jpg"}, {"nome": "Contra Filé Acebolado", "descricao": "Bife de contra filé macio grelhado na chapa com cebolas douradas e suculentas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Peito de frango selecionado grelhado leve ou crocante empanado sequinho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Linguiça Acebolada", "descricao": "Linguiça toscana frita artesanalmente com cebolas caramelizadas.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=400&auto=format&fit=crop&q=80"}, {"nome": "Bisteca Suína na Chapa", "descricao": "Bisteca douradinha com tempero caseiro especial de alho e ervas.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "bife_de_pernil.jpg"}]}, "terca": {"dia_nome": "Terça-feira", "abreviacao": "Ter", "prato_dia": {"nome": "Parmegiana de Carne e Frango", "descricao": "Empanado crocante coberto com molho de tomate rústico e farta camada de queijo gratinado.", "preco_mini": 23.0, "preco_normal": 27.0, "imagem": "file_a_parmegiana.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé bovino de primeira grelhado com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Grelhado leve ou crocante empanado no capricho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Dobradinha Tradicional", "descricao": "Receita caipira especial cozida lentamente com feijão branco, linguiça e bacon.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "dobradinha.jpg"}, {"nome": "Linguiça Toscana Frita", "descricao": "Grelhada e tostadinha no ponto perfeito.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=400&auto=format&fit=crop&q=80"}]}, "quarta": {"dia_nome": "Quarta-feira", "abreviacao": "Qua", "prato_dia": {"nome": "Feijoada Completa Tradicional", "descricao": "Feijão preto bem encorpado com carnes nobres, arroz, couve na manteiga, farofa caseira e vinagrete.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "feijoada_completa.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé bovino suculento grelhado na hora.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Temperado com ervas finas da casa.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Panqueca de Carne Moída", "descricao": "Massa artesanal recheada com carne moída bem temperada e molho de tomate.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=400&auto=format&fit=crop&q=80"}, {"nome": "Bife de Pernil Suíno", "descricao": "Pernil macio marinado no limão com tempero caseiro.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "bife_de_pernil.jpg"}, {"nome": "Nhoque ou Rocambole (Consulte)", "descricao": "Massa caseira fresca ao sugo. Consulte disponibilidade do dia.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=400&auto=format&fit=crop&q=80"}]}, "quinta": {"dia_nome": "Quinta-feira", "abreviacao": "Qui", "prato_dia": {"nome": "Costela com Mandioca", "descricao": "Costela bovina macia cozida lentamente até soltar do osso com mandioca cremosa e cheiro verde.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "costela_com_mandioca.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Bife suculento grelhado com cebolas douradas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Grelhado leve ou crocante empanado sequinho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Almôndegas ao Molho", "descricao": "Almôndegas bovinas artesanais cozidas no molho caseiro com queijo ralado.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1529042410759-befb1204b468?w=400&auto=format&fit=crop&q=80"}, {"nome": "Frango Assado com Batatas", "descricao": "Frango marinado assado douradinho com batatas coradas.", "preco_mini": 20.0, "preco_normal": 24.0, "imagem": "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=400&auto=format&fit=crop&q=80"}]}, "sexta": {"dia_nome": "Sexta-feira", "abreviacao": "Sex", "prato_dia": {"nome": "Filé de Peixe Empanado", "descricao": "Filé de peixe fresco empanado com crosta dourada e crocante, servido com gomos de limão.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=500&auto=format&fit=crop&q=80", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé especial grelhado com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Carne de Panela com Batatas", "descricao": "Carne bovina bem macia cozida no caldo caseiro encorpado.", "preco_mini": 21.0, "preco_normal": 25.0, "imagem": "costela_com_mandioca.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Filé macio grelhado ou empanado crocante.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Frango ao Molho", "descricao": "Frango cozido na panela com legumes e cheiro verde fresco.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=400&auto=format&fit=crop&q=80"}]}, "sabado": {"dia_nome": "Sábado", "abreviacao": "Sáb", "prato_dia": {"nome": "Feijoada Completa Especial de Sábado", "descricao": "Aqueça seu fim de semana com a feijoada completa mais famosa da cidade!", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "feijoada_completa.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé grelhado no capricho com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Filé de frango sequinho e saboroso.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Prato Especial do Chefe", "descricao": "Consulte as opções adicionais de carnes assadas para o sábado.", "preco_mini": 22.0, "preco_normal": 26.0, "imagem": "costela_com_mandioca.jpg"}]}};
     const BEBIDAS = [
@@ -671,6 +809,43 @@
 
     function renderItensModalSacola() {
       const container = document.getElementById('itensSacolaContainer');
+      const total = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
+
+      // Atualiza caixa de aviso de entrega / bloqueio na sacola
+      const avisoBox = document.getElementById('avisoSacolaHorarioEntrega');
+      const btnEnviar = document.getElementById('btnEnviarPedidoRestaurante');
+      const janela = verificarJanelaAtendimento();
+
+      if (avisoBox) {
+        if (MODO_TESTE) {
+          avisoBox.className = "bg-purple-50 border border-purple-200 text-purple-900 p-2.5 rounded-xl text-xs flex items-center gap-2 mb-2";
+          avisoBox.innerHTML = '<i class="fa-solid fa-flask text-purple-600 text-sm shrink-0"></i><div><p class="font-bold text-[11px]">Modo de Teste Ativo</p><p class="text-[10px] text-purple-800">Pedido com identificação [TESTE]. Horários liberados.</p></div>';
+          avisoBox.classList.remove('hidden');
+        } else if (!janela.podeEnviar) {
+          avisoBox.className = "bg-rose-50 border border-rose-200 text-rose-900 p-2.5 rounded-xl text-xs flex items-center gap-2 mb-2";
+          avisoBox.innerHTML = `<i class="fa-solid fa-lock text-rose-600 text-sm shrink-0"></i><div><p class="font-bold text-[11px]">Pedidos Fechados</p><p class="text-[10px] text-rose-800">${janela.mensagemAviso}</p></div>`;
+          avisoBox.classList.remove('hidden');
+        } else if (janela.avisoEntrega) {
+          avisoBox.className = "bg-amber-50 border border-amber-200 text-amber-900 p-2.5 rounded-xl text-xs flex items-center gap-2 mb-2";
+          avisoBox.innerHTML = `<i class="fa-solid fa-clock text-amber-600 text-sm shrink-0"></i><div><p class="font-bold text-[11px]">Aviso sobre Entrega</p><p class="text-[10px] text-amber-800">${janela.avisoEntrega}</p></div>`;
+          avisoBox.classList.remove('hidden');
+        } else {
+          avisoBox.classList.add('hidden');
+        }
+      }
+
+      if (btnEnviar) {
+        if (!janela.podeEnviar) {
+          btnEnviar.disabled = true;
+          btnEnviar.className = "w-full bg-stone-300 text-stone-500 font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm cursor-not-allowed flex items-center justify-center gap-2 shadow-none";
+          btnEnviar.innerHTML = `<i class="fa-solid fa-lock text-base"></i> <span>Pedidos Fechados (${HORARIO_REGRAS.horaInicioPedidosStr} às ${HORARIO_REGRAS.horaFimPedidosStr})</span>`;
+        } else {
+          btnEnviar.disabled = false;
+          btnEnviar.className = "w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm shadow-lg shadow-orange-600/25 transition-all flex items-center justify-center gap-2";
+          btnEnviar.innerHTML = `<i class="fa-solid fa-utensils text-base"></i> <span>Enviar Pedido para a Cozinha</span> <span class="font-bold" id="totalBotaoFinal">(R$ ${total.toFixed(2).replace('.', ',')})</span>`;
+        }
+      }
+
       if (sacola.length === 0) {
         container.innerHTML = `<p class="text-xs text-stone-500 text-center py-6">Sua sacola está vazia.</p>`;
         return;
@@ -710,8 +885,10 @@
         return;
       }
 
-      if (!lojaAbertaConfig) {
-        alert(`⚠️ LOJA FECHADA NO MOMENTO:\n\n${mensagemLojaFechada}\n\nNovos pedidos não podem ser enviados enquanto a loja estiver fechada.`);
+      // 1. Validação de Janela de Atendimento
+      const janela = verificarJanelaAtendimento();
+      if (!janela.podeEnviar) {
+        alert(`⚠️ ATENDIMENTO FECHADO NO MOMENTO:\n\n${janela.mensagemAviso}\n\nNovos pedidos não podem ser enviados fora do horário.`);
         return;
       }
 
@@ -726,6 +903,10 @@
         const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
         const totalValor = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
 
+        const isTesteAtivo = Boolean(MODO_TESTE);
+        const obsFinal = isTesteAtivo ? `[PEDIDO DE TESTE - NÃO PREPARAR] ${obs}`.trim() : obs;
+        const nomeClienteFinal = isTesteAtivo ? `[TESTE] ${clienteAtivo.nome}` : clienteAtivo.nome;
+
         // Prepara itens estruturados
         const itensEstruturados = sacola.map(item => ({
           id: item.id,
@@ -733,7 +914,8 @@
           tamanho: item.tamanho || 'PADRAO',
           preco: Number(item.preco),
           qtd: Number(item.qtd),
-          subtotal: Number(item.preco * item.qtd)
+          subtotal: Number(item.preco * item.qtd),
+          is_teste: isTesteAtivo
         }));
 
         const enderecoObj = {
@@ -748,31 +930,37 @@
 
         let numeroPedidoConfirmado = null;
 
-        // 1. Grava no Supabase (pedidos_online) diretamente para o KDS do restaurante
+        // 1. Tenta gravar no Supabase (pedidos_online) diretamente para o KDS do restaurante
         if (sbClient) {
-          const { data: pedidoGravado, error: errPed } = await sbClient.from('pedidos_online').insert([{
+          const payloadPedido = {
             cliente_id: clienteAtivo.id || null,
-            cliente_nome: clienteAtivo.nome,
+            cliente_nome: nomeClienteFinal,
             cliente_celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
             itens_json: itensEstruturados,
             total: totalValor,
             forma_pagamento: formaPagto,
             endereco_entrega: enderecoObj,
-            observacoes: obs,
+            observacoes: obsFinal,
             status: 'RECEBIDO',
             sincronizado_local: false
-          }]).select('id, numero_pedido').single();
+          };
+
+          const { data: pedidoGravado, error: errPed } = await sbClient.from('pedidos_online').insert([payloadPedido]).select('id, numero_pedido').single();
 
           if (errPed) {
-            console.error("Erro ao enviar pedido para o restaurante:", errPed);
-            throw new Error(errPed.message || "Erro no banco de dados.");
+            console.warn("Comunicação com Supabase indisponível:", errPed.message);
+            // Fallback inteligente sem assustar o cliente com termos técnicos
+            finalizarPedidoZapFallback(true, "Estamos direcionando seu pedido via WhatsApp da Dona Marmita para atendimento prioritário!");
+            return;
           }
 
           if (pedidoGravado && pedidoGravado.numero_pedido) {
             numeroPedidoConfirmado = pedidoGravado.numero_pedido;
           }
         } else {
-          throw new Error("Conexão com o restaurante não inicializada.");
+          // Sem cliente Supabase: fallback direto e suave
+          finalizarPedidoZapFallback(true, "Conectando diretamente ao WhatsApp da Dona Marmita...");
+          return;
         }
 
         // 2. Inicia rastreio ao vivo no modal com o número de pedido oficial gerado
@@ -788,11 +976,8 @@
         mostrarToast(`✓ Pedido #${numeroPedidoConfirmado} enviado com sucesso ao KDS do restaurante!`);
 
       } catch (err) {
-        console.error("Falha ao enviar pedido:", err);
-        const tentarZap = confirm(`⚠️ Ocorreu um problema ao comunicar com o servidor da loja (${err.message}).\n\nDeseja enviar seu pedido alternativamente pelo WhatsApp da Dona Marmita?`);
-        if (tentarZap) {
-          finalizarPedidoZapFallback();
-        }
+        console.warn("Falha de rede ou sincronização, acionando WhatsApp:", err);
+        finalizarPedidoZapFallback(true, "Direcionando ao WhatsApp do restaurante...");
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -802,13 +987,15 @@
       }
     }
 
-    function finalizarPedidoZapFallback() {
+    function finalizarPedidoZapFallback(comAviso = false, msgAviso = "") {
       if (sacola.length === 0 || !clienteAtivo) return;
       const obs = document.getElementById('obsPedido').value.trim();
       const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
       const totalValor = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
-      const endCompleto = `${clienteAtivo.rua}, ${clienteAtivo.numero} - ${clienteAtivo.bairro}, ${clienteAtivo.cidade || 'SJC'}`;
-      let msg = `🍲 *NOVO PEDIDO DE ALMOÇO - DONA MARMITA (CONTINGÊNCIA)*\n`;
+      const endCompleto = `${clienteAtivo.rua}, ${clienteAtivo.numero}${clienteAtivo.complemento ? ' (' + clienteAtivo.complemento + ')' : ''} - ${clienteAtivo.bairro}, ${clienteAtivo.cidade || 'SJC'}`;
+      
+      const isTesteAtivo = Boolean(MODO_TESTE);
+      let msg = isTesteAtivo ? `🧪 *[PEDIDO DE TESTE - NÃO COZINHAR]*\n` : `🍲 *NOVO PEDIDO DE ALMOÇO - DONA MARMITA*\n`;
       msg += `------------------------------------------\n`;
       sacola.forEach(item => {
         const tamStr = item.tamanho ? ` (${item.tamanho})` : '';
@@ -820,6 +1007,10 @@
       msg += `💳 *PAGAMENTO:* ${formaPagto}\n`;
       if (obs) msg += `📝 *OBSERVAÇÃO:* ${obs}\n`;
       msg += `\n📍 *ENTREGA:*\n${clienteAtivo.nome} (${clienteAtivo.telefone || clienteAtivo.celular})\n${endCompleto}\n`;
+      
+      if (comAviso && msgAviso) {
+        alert(`✅ ${msgAviso}`);
+      }
       window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
       sacola = [];
       atualizarSacolaUI();
@@ -1180,45 +1371,100 @@
     }
 
     // ==============================================================
-    // CONTROLE DE LOJA ABERTA / FECHADA & PRODUTOS (SUPABASE)
+    // CONTROLE DE LOJA, HORÁRIOS & HEALTH CHECK SUPABASE
     // ==============================================================
-    async function checarStatusLojaSupabase() {
+    async function testarConectividadeSupabase() {
       if (!sbClient) return;
       try {
-        const { data, error } = await sbClient.from('config_loja').select('*').eq('id', 1).maybeSingle();
-        if (data) {
-          lojaAbertaConfig = (data.loja_aberta !== false);
-          if (data.mensagem_fechada) {
-            mensagemLojaFechada = data.mensagem_fechada;
+        const { data, error } = await sbClient.from('config_loja').select('id, loja_aberta, mensagem_fechada').eq('id', 1).maybeSingle();
+        if (error) {
+          sbConexaoAtiva = false;
+          sbMotivoFalha = error.message || "Chave de API restrita ou desativada";
+          console.warn("HealthCheck Supabase: Chave de API necessita de reativação ou atualização:", error.message);
+        } else {
+          sbConexaoAtiva = true;
+          sbMotivoFalha = null;
+          if (data) {
+            lojaAbertaConfig = (data.loja_aberta !== false);
+            if (data.mensagem_fechada) mensagemLojaFechada = data.mensagem_fechada;
           }
-          atualizarBadgeLojaUI(lojaAbertaConfig, mensagemLojaFechada);
         }
-      } catch (e) {
-        console.warn("Aviso checando config_loja:", e);
+      } catch (err) {
+        sbConexaoAtiva = false;
+        sbMotivoFalha = err.message || "Sem conexão de rede";
+        console.warn("HealthCheck Supabase: Erro de rede:", err);
+      } finally {
+        atualizarBannerAtendimentoUI();
       }
     }
 
-    function atualizarBadgeLojaUI(aberta, mensagem) {
+    function atualizarBannerAtendimentoUI() {
       const badgeDot = document.getElementById('badgeDot');
       const badgeTexto = document.getElementById('badgeTexto');
       const banner = document.getElementById('bannerAlerta');
+      if (!banner) return;
 
-      if (aberta) {
-        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
-        if (badgeTexto) badgeTexto.innerText = 'Loja Aberta';
-        if (banner) banner.innerHTML = '';
-      } else {
+      const janela = verificarJanelaAtendimento();
+
+      if (MODO_TESTE) {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-purple-500 animate-ping';
+        if (badgeTexto) badgeTexto.innerText = 'Modo Teste';
+        banner.innerHTML = `
+          <div class="bg-purple-50 border-2 border-purple-300 text-purple-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-2 shadow-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-flask text-purple-700 text-sm shrink-0"></i>
+              <span class="truncate"><b>MODO TESTE ATIVO:</b> Horários e travas liberadas</span>
+            </div>
+            <button onclick="alternarModoTeste()" class="shrink-0 bg-purple-700 hover:bg-purple-800 text-white px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all">
+              Desativar
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (!janela.podeEnviar) {
         if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
         if (badgeTexto) badgeTexto.innerText = 'Fechado';
-        if (banner) {
-          banner.innerHTML = `
-            <div class="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
-              <i class="fa-solid fa-clock text-rose-600 text-sm shrink-0"></i>
-              <span>${mensagem || 'Loja fechada no momento.'}</span>
+        banner.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 text-rose-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
+            <i class="fa-solid fa-clock text-rose-600 text-sm shrink-0"></i>
+            <div>
+              <p class="font-bold text-xs text-rose-900">🔒 Recebimento de Pedidos Fechado</p>
+              <p class="text-[11px] text-rose-800 font-medium">${janela.mensagemAviso}</p>
             </div>
-          `;
-        }
+          </div>
+        `;
+      } else if (janela.fase === "PEDIDOS_ANTECIPADOS") {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+        if (badgeTexto) badgeTexto.innerText = 'Aberto • Entregas 11h';
+        banner.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 text-amber-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
+            <i class="fa-solid fa-utensils text-amber-600 text-sm shrink-0"></i>
+            <div>
+              <p class="font-bold text-xs text-amber-900">📦 Recebendo pedidos de almoço (${HORARIO_REGRAS.horaInicioPedidosStr} às ${HORARIO_REGRAS.horaFimPedidosStr})</p>
+              <p class="text-[11px] text-amber-800 font-medium">🛵 Nossas entregas iniciam às <b>11h00</b> e vão até às 14h30.</p>
+            </div>
+          </div>
+        `;
+      } else {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+        if (badgeTexto) badgeTexto.innerText = 'Aberto Agora';
+        banner.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 text-emerald-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
+            <i class="fa-solid fa-motorcycle text-emerald-600 text-sm shrink-0"></i>
+            <div>
+              <p class="font-bold text-xs text-emerald-900">🛵 Pedidos e Entregas em Andamento</p>
+              <p class="text-[11px] text-emerald-800 font-medium">Pedidos até ${HORARIO_REGRAS.horaFimPedidosStr} • Entregas até ${HORARIO_REGRAS.horaFimEntregasStr}.</p>
+            </div>
+          </div>
+        `;
       }
+    }
+
+    // Alias compatível para eventos realtime
+    function atualizarBadgeLojaUI(aberta, mensagem) {
+      atualizarBannerAtendimentoUI();
     }
 
     // TRAVA ABSOLUTA DE CADASTRO ÚNICO POR CELULAR (SUPABASE + LOCALSTORAGE)
@@ -1667,7 +1913,9 @@
     renderBebidas();
 
     // Inicialização e Monitoramento Supabase Realtime
-    checarStatusLojaSupabase();
+    testarConectividadeSupabase();
+    atualizarBannerAtendimentoUI();
+    setInterval(atualizarBannerAtendimentoUI, 30000);
     try {
       const salvo = localStorage.getItem('dona_marmita_ultimo_pedido');
       if (salvo) {
