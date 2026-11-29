@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Dona Marmita • Cardápio Diário & Sacola de Pedidos</title>
   <meta name="description" content="Peça marmitas, bebidas e sobremesas em um único pedido direto pelo WhatsApp da Dona Marmita em SJC!" />
   <meta name="theme-color" content="#ea580c" />
@@ -110,6 +113,10 @@
             <p class="text-[10px] text-stone-500 font-medium">Acompanhamentos artesanais preparados para a sua marmita</p>
           </div>
         </div>
+        <!-- Botão UX de Atualização Instantânea com Microinteração -->
+        <button id="btnAtualizarGuarnicoes" onclick="forcarAtualizacaoGuarnicoes()" title="Atualizar Guarnições em Tempo Real" class="w-7 h-7 rounded-xl bg-white/90 hover:bg-white active:scale-90 border border-amber-200 text-amber-700 hover:text-orange-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer">
+          <i id="iconRefreshGuarnicoes" class="fa-solid fa-arrows-rotate text-[11px] transition-transform"></i>
+        </button>
       </div>
 
       <!-- Grid de Chips de Guarnições -->
@@ -1412,22 +1419,76 @@
     };
 
     let guarnicoesCarregadasNuvem = null;
+    let guarnicoesCarregando = false;
 
-    async function carregarGuarnicoesSupabase() {
-      if (!sbClient) return;
-      try {
-        const { data, error } = await sbClient
-          .from('produtos')
-          .select('id, nome, categoria, disponivel, dia_semana')
-          .eq('categoria', 'Guarnição');
+    async function carregarGuarnicoesSupabase(forcarVisual = false) {
+      if (guarnicoesCarregando && !forcarVisual) return;
+      guarnicoesCarregando = true;
 
-        if (!error && data && data.length > 0) {
-          guarnicoesCarregadasNuvem = data;
-        }
-      } catch (e) {
-        console.warn("Guarnições nuvem: usando lista padrão local", e);
+      const iconRefresh = document.getElementById('iconRefreshGuarnicoes');
+      if (iconRefresh && forcarVisual) {
+        iconRefresh.classList.add('animate-spin', 'text-orange-600');
       }
+
+      let dadosObtidos = null;
+
+      // 1. TENTATIVA DIRETA REST HTTP COM CACHE-BUSTER (Imune a cache de CDN e falha de WebSocket)
+      try {
+        const urlFetch = `${SUPABASE_URL}/rest/v1/produtos?categoria=eq.Guarni%C3%A7%C3%A3o&select=id,nome,categoria,disponivel,dia_semana&_t=${Date.now()}`;
+        const resp = await fetch(urlFetch, {
+          method: "GET",
+          headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache"
+          }
+        });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (Array.isArray(json) && json.length > 0) {
+            dadosObtidos = json;
+          }
+        }
+      } catch (errRest) {
+        console.warn("Consulta REST guarnições falhou, tentando Supabase Client:", errRest);
+      }
+
+      // 2. FALLBACK SUPABASE JS CLIENT
+      if (!dadosObtidos && sbClient) {
+        try {
+          const { data, error } = await sbClient
+            .from('produtos')
+            .select('id, nome, categoria, disponivel, dia_semana')
+            .eq('categoria', 'Guarnição');
+
+          if (!error && data && data.length > 0) {
+            dadosObtidos = data;
+          }
+        } catch (e) {
+          console.warn("Guarnições nuvem: usando lista padrão local", e);
+        }
+      }
+
+      if (dadosObtidos && dadosObtidos.length > 0) {
+        guarnicoesCarregadasNuvem = dadosObtidos;
+      }
+
       renderizarGuarnicoesOnline();
+      guarnicoesCarregando = false;
+
+      if (iconRefresh && forcarVisual) {
+        setTimeout(() => {
+          iconRefresh.classList.remove('animate-spin', 'text-orange-600');
+        }, 500);
+      }
+    }
+
+    async function forcarAtualizacaoGuarnicoes() {
+      await carregarGuarnicoesSupabase(true);
+      if (typeof mostrarToast === 'function') {
+        mostrarToast("Guarnições sincronizadas com a cozinha!");
+      }
     }
 
     function renderizarGuarnicoesOnline() {
@@ -2066,6 +2127,19 @@
         })
         .subscribe();
     }
+
+    // REDUNDÂNCIA MÓVEL INFALÍVEL: Reativação ao retornar para a aba + Polling Suave de 15s
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        carregarGuarnicoesSupabase();
+      }
+    });
+    window.addEventListener('focus', () => {
+      carregarGuarnicoesSupabase();
+    });
+    setInterval(() => {
+      carregarGuarnicoesSupabase();
+    }, 15000);
   </script>
 </body>
 </html>
