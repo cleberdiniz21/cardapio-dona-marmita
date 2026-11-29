@@ -1434,7 +1434,7 @@
 
       // 1. TENTATIVA DIRETA REST HTTP COM CACHE-BUSTER (Imune a cache de CDN e falha de WebSocket)
       try {
-        const urlFetch = `${SUPABASE_URL}/rest/v1/produtos?categoria=eq.Guarni%C3%A7%C3%A3o&select=id,nome,categoria,disponivel,dia_semana&_t=${Date.now()}`;
+        const urlFetch = `${SUPABASE_URL}/rest/v1/produtos?categoria=eq.Guarni%C3%A7%C3%A3o&select=id,nome,categoria,disponivel,dia_semana`;
         const resp = await fetch(urlFetch, {
           method: "GET",
           headers: {
