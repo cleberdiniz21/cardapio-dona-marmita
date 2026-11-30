@@ -82,7 +82,7 @@
                 id="btnAbrirPerfil"
                 class="inline-flex items-center gap-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-2xs">
           <i class="fa-solid fa-user text-xs"></i>
-          <span id="labelBotaoPerfil">Cadastrar / Entrar</span>
+          <span id="labelBotaoPerfil">Entrar / Cadastrar</span>
         </button>
       </div>
     </div>
@@ -463,6 +463,49 @@
       <button onclick="fecharModalCadastro()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs">
         <i class="fa-solid fa-xmark"></i>
       </button>
+
+      <!-- SELETOR DE ABAS: JÁ SOU CLIENTE / PRIMEIRO ACESSO -->
+      <div id="seletorAbasAuth" class="grid grid-cols-2 gap-1 p-1 bg-stone-100 rounded-2xl mb-4 mr-10">
+        <button type="button" id="tabAuthLogin" onclick="mudarAbaModal('login')"
+                class="py-2 rounded-xl text-[11px] font-extrabold transition">
+          <i class="fa-solid fa-right-to-bracket mr-1"></i>Já sou cliente
+        </button>
+        <button type="button" id="tabAuthCadastro" onclick="mudarAbaModal('cadastro')"
+                class="py-2 rounded-xl text-[11px] font-extrabold transition">
+          <i class="fa-solid fa-user-plus mr-1"></i>Primeiro acesso
+        </button>
+      </div>
+
+      <!-- ABA 0: LOGIN DE CLIENTE JÁ CADASTRADO (POR WHATSAPP) -->
+      <div id="abaLogin" class="hidden">
+        <div class="text-center mb-3">
+          <div class="w-11 h-11 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
+            <i class="fa-brands fa-whatsapp"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900">Que bom te ver de novo!</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5">Entre com o WhatsApp que você usou no cadastro</p>
+        </div>
+
+        <form onsubmit="entrarClienteExistente(event)" class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">WhatsApp / Celular com DDD *</label>
+            <input type="tel" id="loginTelefone" required placeholder="(12) 99999-9999" maxlength="15" inputmode="numeric" oninput="mascararTelefone(this)"
+                   class="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
+            <p id="avisoLoginCliente" class="hidden text-[10px] font-bold mt-1.5 leading-tight"></p>
+          </div>
+
+          <button type="submit"
+                  class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Entrar</span>
+          </button>
+
+          <p class="text-center text-[11px] text-stone-500 pt-1">
+            Ainda não tem cadastro?
+            <button type="button" onclick="mudarAbaModal('cadastro')" class="font-extrabold text-orange-600 hover:underline">Cadastre-se aqui</button>
+          </p>
+        </form>
+      </div>
 
       <!-- ABA 1: IDENTIFICAÇÃO / DADOS DE ENTREGA -->
       <div id="abaCadastro">
@@ -2116,9 +2159,20 @@
     function mudarAbaModal(aba) {
       modoModalAtual = aba;
       const abaCad = document.getElementById('abaCadastro');
-      if (abaCad) {
-        abaCad.classList.remove('hidden');
-      }
+      const abaLogin = document.getElementById('abaLogin');
+      const seletor = document.getElementById('seletorAbasAuth');
+      const tabLogin = document.getElementById('tabAuthLogin');
+      const tabCad = document.getElementById('tabAuthCadastro');
+      const ativo = 'py-2 rounded-xl text-[11px] font-extrabold transition bg-white text-orange-700 shadow-sm';
+      const inativo = 'py-2 rounded-xl text-[11px] font-extrabold transition text-stone-500 hover:text-stone-700';
+
+      // No modo perfil (já logado) as abas de login/cadastro ficam ocultas
+      if (seletor) seletor.classList.toggle('hidden', aba === 'perfil');
+      if (abaLogin) abaLogin.classList.toggle('hidden', aba !== 'login');
+      if (abaCad) abaCad.classList.toggle('hidden', aba === 'login');
+      if (tabLogin) tabLogin.className = (aba === 'login') ? ativo : inativo;
+      if (tabCad) tabCad.className = (aba === 'cadastro') ? ativo : inativo;
+      if (aba === 'login') return;
 
       const tituloEl = document.getElementById('tituloAbaCadastro');
       const subtituloEl = document.getElementById('subtituloAbaCadastro');
@@ -2152,8 +2206,69 @@
         if (document.getElementById('cadBairro')) document.getElementById('cadBairro').value = clienteAtivo.bairro || '';
         if (document.getElementById('cadCidade')) document.getElementById('cadCidade').value = clienteAtivo.cidade || 'São José dos Campos/SP';
       } else {
-        mudarAbaModal('cadastro');
+        // Visitante: abre direto em "Já sou cliente" se já houver cadastro neste aparelho
+        mudarAbaModal((modo === 'login' || obterPerfisAparelho().length > 0) ? 'login' : 'cadastro');
+        const aviso = document.getElementById('avisoLoginCliente');
+        if (aviso) aviso.classList.add('hidden');
       }
+    }
+
+    // ==============================================================
+    // LOGIN DE CLIENTE JÁ CADASTRADO (SEM SENHA, PELO WHATSAPP)
+    // Perfis ficam guardados neste aparelho; o "Sair" não apaga o perfil,
+    // permitindo entrar novamente apenas com o WhatsApp.
+    // ==============================================================
+    const CHAVE_PERFIS_APARELHO = 'dona_marmita_perfis_aparelho';
+
+    function obterPerfisAparelho() {
+      try {
+        const lista = JSON.parse(localStorage.getItem(CHAVE_PERFIS_APARELHO) || '[]');
+        return Array.isArray(lista) ? lista : [];
+      } catch (e) { return []; }
+    }
+
+    function registrarPerfilAparelho(cli) {
+      if (!cli) return;
+      const tel = (cli.celular || cli.telefone || '').replace(/\D/g, '');
+      if (tel.length < 10) return;
+      const lista = obterPerfisAparelho().filter(p => (p.celular || '').replace(/\D/g, '') !== tel);
+      const copia = { ...cli, celular: tel };
+      delete copia.senha; delete copia.senha_hash;
+      lista.unshift(copia);
+      localStorage.setItem(CHAVE_PERFIS_APARELHO, JSON.stringify(lista.slice(0, 5)));
+    }
+
+    function entrarClienteExistente(e) {
+      e.preventDefault();
+      const tel = (document.getElementById('loginTelefone').value || '').replace(/\D/g, '');
+      const aviso = document.getElementById('avisoLoginCliente');
+      if (tel.length < 10) {
+        if (aviso) {
+          aviso.className = 'text-[10px] font-bold mt-1.5 leading-tight text-rose-600';
+          aviso.innerText = 'Informe um WhatsApp válido com DDD.';
+        }
+        return;
+      }
+
+      const perfil = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+      if (perfil) {
+        clienteAtivo = perfil;
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        mostrarToast(`✓ Bem-vindo(a) de volta, ${(perfil.nome || '').split(' ')[0]}!`);
+        recalcularFreteSacola();
+        return;
+      }
+
+      // Não encontrado neste aparelho: leva ao cadastro com o WhatsApp já preenchido
+      mudarAbaModal('cadastro');
+      const telCad = document.getElementById('cadTelefone');
+      if (telCad) { telCad.value = document.getElementById('loginTelefone').value; }
+      const sub = document.getElementById('subtituloAbaCadastro');
+      if (sub) sub.innerText = 'Não encontramos seu cadastro neste aparelho. Confirme seus dados uma única vez para continuar.';
+      const nomeCad = document.getElementById('cadNome');
+      if (nomeCad) nomeCad.focus();
     }
 
     function abrirModalCadastro() {
@@ -2200,6 +2315,7 @@
         const salvo = localStorage.getItem('dona_marmita_cliente');
         if (salvo) {
           clienteAtivo = JSON.parse(salvo);
+          registrarPerfilAparelho(clienteAtivo);
         }
       } catch (e) {
         console.error(e);
@@ -2234,7 +2350,7 @@
           <button onclick="abrirModalAuth('cadastro')" id="btnPerfilCliente"
                   class="bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 px-3 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 shadow-2xs">
             <i class="fa-regular fa-user text-orange-600"></i>
-            <span>Cadastrar / Entrar</span>
+            <span>Entrar / Cadastrar</span>
           </button>
         `;
       }
@@ -2687,6 +2803,7 @@
 
       // Persiste no localStorage do navegador do cliente (sem senhas)
       localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      registrarPerfilAparelho(clienteAtivo);
       atualizarHeaderCliente();
       fecharModalCadastro();
       mostrarToast('✓ Dados de entrega salvos com sucesso!');
