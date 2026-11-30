@@ -507,7 +507,34 @@
         </form>
       </div>
 
-      <!-- ABA 1: IDENTIFICAÇÃO / DADOS DE ENTREGA -->
+      <!-- ABA 2: GERENCIADOR DE ENDEREÇOS (CLIENTE LOGADO - ATÉ 2 ENDEREÇOS) -->
+      <div id="abaPerfilEnderecos" class="hidden">
+        <div class="text-center mb-3">
+          <div class="w-11 h-11 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
+            <i class="fa-solid fa-map-location-dot"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900" id="perfilNomeCliente">Meus Endereços</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5" id="perfilTelCliente">Cadastre até 2 endereços de entrega</p>
+        </div>
+
+        <!-- Lista de Endereços Cadastrados (Máximo 2) -->
+        <div id="listaEnderecosSalvos" class="space-y-2.5 mb-3">
+          <!-- Renderizado dinamicamente via renderizarListaEnderecosPerfil() -->
+        </div>
+
+        <!-- Botão Adicionar 2º Endereço -->
+        <button type="button" id="btnAdicionarNovoEndereco" onclick="iniciarCadastroNovoEndereco()"
+                class="w-full py-2.5 px-3 rounded-2xl border-2 border-dashed border-orange-300 hover:border-orange-500 bg-orange-50/50 hover:bg-orange-50 text-orange-700 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-plus text-xs"></i>
+          <span>Adicionar outro endereço (limite de 2)</span>
+        </button>
+
+        <p id="avisoLimiteEnderecos" class="hidden text-center text-[10px] text-stone-400 font-semibold mt-1">
+          ✓ Você já atingiu o limite de 2 endereços cadastrados.
+        </p>
+      </div>
+
+      <!-- ABA 1: FORMULÁRIO DE IDENTIFICAÇÃO E ENDEREÇO (NOVO OU EDIÇÃO) -->
       <div id="abaCadastro">
         <div class="text-center mb-3">
           <div class="w-11 h-11 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
@@ -518,6 +545,20 @@
         </div>
 
         <form id="formCadastroCliente" onsubmit="salvarCadastro(event)" class="space-y-2.5">
+          <div id="blocoApelidoEndereco" class="hidden">
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">Identificação do Endereço *</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="cursor-pointer border border-stone-200 rounded-xl p-2 text-center text-xs font-bold text-stone-700 flex items-center justify-center gap-1.5 has-checked:border-orange-500 has-checked:bg-orange-50 has-checked:text-orange-900">
+                <input type="radio" name="apelidoEnderecoRadio" value="Casa" checked onchange="definirApelidoEndereco(this.value)" class="hidden" />
+                <span>🏠 Casa</span>
+              </label>
+              <label class="cursor-pointer border border-stone-200 rounded-xl p-2 text-center text-xs font-bold text-stone-700 flex items-center justify-center gap-1.5 has-checked:border-orange-500 has-checked:bg-orange-50 has-checked:text-orange-900">
+                <input type="radio" name="apelidoEnderecoRadio" value="Trabalho" onchange="definirApelidoEndereco(this.value)" class="hidden" />
+                <span>🏢 Trabalho</span>
+              </label>
+            </div>
+          </div>
+
           <div>
             <label class="block text-[11px] font-bold text-stone-700 mb-1">Seu Nome Completo *</label>
             <input type="text" id="cadNome" required placeholder="Ex: Maria Silva" 
@@ -525,9 +566,28 @@
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-stone-700 mb-1">WhatsApp / Celular com DDD *</label>
-            <input type="tel" id="cadTelefone" required placeholder="(12) 99999-9999" maxlength="15" oninput="mascararTelefone(this)"
+            <label class="block text-[11px] font-bold text-stone-700 mb-1 flex justify-between items-center">
+              <span>WhatsApp / Celular com DDD *</span>
+              <span id="badgeTravaWhatsApp" class="hidden text-[10px] text-stone-400 font-semibold">🔒 Identificador</span>
+            </label>
+            <input type="tel" id="cadTelefone" required placeholder="(12) 99999-9999" maxlength="15" inputmode="numeric" oninput="mascararTelefone(this); verificarWhatsAppDuplicado(this);"
                    class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+            
+            <!-- Aviso UX/UI de WhatsApp já cadastrado com botão direto para Entrar -->
+            <div id="boxAvisoWhatsAppDuplicado" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200/90 text-amber-900 text-xs">
+              <div class="flex items-start gap-2">
+                <i class="fa-solid fa-circle-exclamation text-amber-600 text-sm shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                  <p class="font-bold text-[11px]">Este WhatsApp já possui cadastro!</p>
+                  <p class="text-[10px] text-amber-800 mt-0.5 leading-tight">Não é necessário cadastrar novamente. Você pode entrar direto:</p>
+                  <button type="button" onclick="migrarParaLoginComTelefone()"
+                          class="mt-1.5 w-full bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                    <i class="fa-solid fa-right-to-bracket text-xs"></i>
+                    <span>Entrar com este número</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="pt-2 border-t border-stone-100">
@@ -1204,8 +1264,11 @@
         btnRet.className = 'p-2.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-1.5 bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100';
         if (btnAlt) btnAlt.classList.remove('hidden');
         if (clienteAtivo && clienteAtivo.rua) {
+          const apelidoStr = (clienteAtivo.enderecos && clienteAtivo.enderecos[clienteAtivo.enderecoPrincipal || 0]?.apelido) 
+            ? `[${clienteAtivo.enderecos[clienteAtivo.enderecoPrincipal || 0].apelido}] ` 
+            : '';
           resumoNome.innerText = `Entregar para: ${clienteAtivo.nome}`;
-          resumoEnd.innerText = `${clienteAtivo.rua}, ${clienteAtivo.numero} (${clienteAtivo.bairro})`;
+          resumoEnd.innerText = `${apelidoStr}${clienteAtivo.rua}, ${clienteAtivo.numero} (${clienteAtivo.bairro})`;
         } else {
           resumoNome.innerText = "Entrega";
           resumoEnd.innerText = "Nenhum endereço cadastrado";
@@ -2154,39 +2217,325 @@
     // ==============================================================
     // GESTÃO DE CLIENTE & DADOS DE ENTREGA (SEM SENHAS LEGADAS)
     // ==============================================================
-    let modoModalAtual = 'cadastro'; // 'cadastro', 'perfil'
+    let modoModalAtual = 'cadastro'; // 'cadastro', 'login', 'perfil', 'editar_endereco', 'novo_endereco'
+    let indexEnderecoEmEdicao = null; // null = novo endereço ou cadastro inicial; 0 ou 1 = editando existente
+    let apelidoEnderecoSelecionado = 'Casa';
+
+    function definirApelidoEndereco(apelido) {
+      apelidoEnderecoSelecionado = apelido || 'Casa';
+    }
+
+    function normalizarEstruturaCliente(cli) {
+      if (!cli) return null;
+      if (!Array.isArray(cli.enderecos) || cli.enderecos.length === 0) {
+        const endPadrao = {
+          id: 'end-' + Date.now(),
+          apelido: 'Casa',
+          cep: cli.cep || '',
+          rua: cli.rua || '',
+          numero: cli.numero || '',
+          complemento: cli.complemento || '',
+          bairro: cli.bairro || '',
+          cidade: cli.cidade || 'São José dos Campos/SP'
+        };
+        cli.enderecos = [endPadrao];
+        cli.enderecoPrincipal = 0;
+      }
+      if (typeof cli.enderecoPrincipal !== 'number' || cli.enderecoPrincipal >= cli.enderecos.length) {
+        cli.enderecoPrincipal = 0;
+      }
+      const princ = cli.enderecos[cli.enderecoPrincipal] || cli.enderecos[0];
+      cli.cep = princ.cep;
+      cli.rua = princ.rua;
+      cli.numero = princ.numero;
+      cli.complemento = princ.complemento;
+      cli.bairro = princ.bairro;
+      cli.cidade = princ.cidade;
+      return cli;
+    }
 
     function mudarAbaModal(aba) {
       modoModalAtual = aba;
       const abaCad = document.getElementById('abaCadastro');
       const abaLogin = document.getElementById('abaLogin');
+      const abaPerfil = document.getElementById('abaPerfilEnderecos');
       const seletor = document.getElementById('seletorAbasAuth');
       const tabLogin = document.getElementById('tabAuthLogin');
       const tabCad = document.getElementById('tabAuthCadastro');
+      const blocoApelido = document.getElementById('blocoApelidoEndereco');
+      const badgeTrava = document.getElementById('badgeTravaWhatsApp');
+      const telInput = document.getElementById('cadTelefone');
+
       const ativo = 'py-2 rounded-xl text-[11px] font-extrabold transition bg-white text-orange-700 shadow-sm';
       const inativo = 'py-2 rounded-xl text-[11px] font-extrabold transition text-stone-500 hover:text-stone-700';
 
-      // No modo perfil (já logado) as abas de login/cadastro ficam ocultas
-      if (seletor) seletor.classList.toggle('hidden', aba === 'perfil');
+      const isPerfilOuEdicao = (aba === 'perfil' || aba === 'editar_endereco' || aba === 'novo_endereco');
+      if (seletor) seletor.classList.toggle('hidden', isPerfilOuEdicao);
       if (abaLogin) abaLogin.classList.toggle('hidden', aba !== 'login');
-      if (abaCad) abaCad.classList.toggle('hidden', aba === 'login');
+      if (abaPerfil) abaPerfil.classList.toggle('hidden', aba !== 'perfil');
+      if (abaCad) abaCad.classList.toggle('hidden', aba === 'login' || aba === 'perfil');
+
       if (tabLogin) tabLogin.className = (aba === 'login') ? ativo : inativo;
       if (tabCad) tabCad.className = (aba === 'cadastro') ? ativo : inativo;
+
       if (aba === 'login') return;
+
+      if (aba === 'perfil') {
+        renderizarListaEnderecosPerfil();
+        return;
+      }
 
       const tituloEl = document.getElementById('tituloAbaCadastro');
       const subtituloEl = document.getElementById('subtituloAbaCadastro');
       const textoBtnEl = document.getElementById('textoBtnSalvar');
-      const telInput = document.getElementById('cadTelefone');
 
-      if (aba === 'perfil' && clienteAtivo) {
-        if (tituloEl) tituloEl.innerText = "Meus Dados de Entrega";
-        if (subtituloEl) subtituloEl.innerText = "Atualize seu endereço para receber o almoço certinho.";
-        if (textoBtnEl) textoBtnEl.innerText = "Atualizar Endereço";
+      if (aba === 'editar_endereco') {
+        if (blocoApelido) blocoApelido.classList.remove('hidden');
+        if (badgeTrava) badgeTrava.classList.remove('hidden');
+        if (telInput) { telInput.readOnly = true; telInput.classList.add('bg-stone-100', 'cursor-not-allowed'); }
+        if (tituloEl) tituloEl.innerText = "Editar Endereço";
+        if (subtituloEl) subtituloEl.innerText = "Atualize o endereço para entregas da Dona Marmita";
+        if (textoBtnEl) textoBtnEl.innerText = "Salvar Alterações";
+      } else if (aba === 'novo_endereco') {
+        if (blocoApelido) blocoApelido.classList.remove('hidden');
+        if (badgeTrava) badgeTrava.classList.remove('hidden');
+        if (telInput) { telInput.readOnly = true; telInput.classList.add('bg-stone-100', 'cursor-not-allowed'); }
+        if (tituloEl) tituloEl.innerText = "Novo Endereço (Limite 2)";
+        if (subtituloEl) subtituloEl.innerText = "Cadastre seu segundo local de entrega (ex: Trabalho)";
+        if (textoBtnEl) textoBtnEl.innerText = "Salvar Novo Endereço";
       } else {
+        // Primeiro Acesso
+        if (blocoApelido) blocoApelido.classList.add('hidden');
+        if (badgeTrava) badgeTrava.classList.add('hidden');
+        if (telInput) { telInput.readOnly = false; telInput.classList.remove('bg-stone-100', 'cursor-not-allowed'); }
         if (tituloEl) tituloEl.innerText = "Seus Dados de Entrega";
-        if (subtituloEl) subtituloEl.innerText = "Informe seus dados para entrega rápida ou retirada.";
+        if (subtituloEl) subtituloEl.innerText = "Informe seus dados para entrega rápida ou retirada";
         if (textoBtnEl) textoBtnEl.innerText = "Salvar Dados de Entrega";
+      }
+    }
+
+    function renderizarListaEnderecosPerfil() {
+      if (!clienteAtivo) return;
+      normalizarEstruturaCliente(clienteAtivo);
+
+      const pNome = document.getElementById('perfilNomeCliente');
+      const pTel = document.getElementById('perfilTelCliente');
+      if (pNome) pNome.innerText = `Olá, ${(clienteAtivo.nome || '').split(' ')[0]}!`;
+      if (pTel) pTel.innerText = `WhatsApp: ${clienteAtivo.telefone || clienteAtivo.celular || ''}`;
+
+      const container = document.getElementById('listaEnderecosSalvos');
+      const btnAdd = document.getElementById('btnAdicionarNovoEndereco');
+      const avisoLimite = document.getElementById('avisoLimiteEnderecos');
+
+      const ends = clienteAtivo.enderecos || [];
+      const principalIdx = clienteAtivo.enderecoPrincipal || 0;
+
+      if (container) {
+        container.innerHTML = ends.map((end, idx) => {
+          const ePrinc = (idx === principalIdx);
+          const icone = (end.apelido === 'Trabalho') ? 'fa-briefcase' : 'fa-house';
+          return `
+            <div class="p-3 rounded-2xl border ${ePrinc ? 'border-orange-500 bg-orange-50/50 shadow-2xs' : 'border-stone-200 bg-stone-50'} flex flex-col gap-2 transition">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <i class="fa-solid ${icone} ${ePrinc ? 'text-orange-600' : 'text-stone-500'} text-xs"></i>
+                  <span class="text-xs font-black text-stone-900">${end.apelido || ('Endereço ' + (idx + 1))}</span>
+                  ${ePrinc ? '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-orange-200 text-orange-900">Principal</span>' : ''}
+                </div>
+                <div class="flex items-center gap-1">
+                  ${!ePrinc ? `
+                    <button type="button" onclick="definirEnderecoPrincipal(${idx})" title="Usar este endereço para entrega"
+                            class="px-2 py-1 rounded-lg bg-white border border-stone-200 hover:border-orange-400 text-stone-700 hover:text-orange-700 text-[10px] font-bold transition active:scale-95">
+                      Usar
+                    </button>
+                  ` : ''}
+                  <button type="button" onclick="iniciarEdicaoEndereco(${idx})" title="Editar endereço"
+                          class="px-2 py-1 rounded-lg bg-white border border-stone-200 hover:border-orange-400 text-stone-700 hover:text-orange-700 text-[10px] font-bold transition active:scale-95">
+                    <i class="fa-solid fa-pen text-[10px]"></i> Editar
+                  </button>
+                  ${ends.length > 1 ? `
+                    <button type="button" onclick="excluirEndereco(${idx})" title="Excluir endereço"
+                            class="px-2 py-1 rounded-lg bg-white border border-stone-200 hover:border-rose-400 text-stone-400 hover:text-rose-600 text-[10px] font-bold transition active:scale-95">
+                      <i class="fa-solid fa-trash text-[10px]"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+              <p class="text-[11px] text-stone-600 leading-tight">
+                ${end.rua}, ${end.numero}${end.complemento ? ' (' + end.complemento + ')' : ''}<br>
+                <span class="text-[10px] text-stone-500">${end.bairro} • CEP ${end.cep}</span>
+              </p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const atingiuLimite = ends.length >= 2;
+      if (btnAdd) btnAdd.classList.toggle('hidden', atingiuLimite);
+      if (avisoLimite) avisoLimite.classList.toggle('hidden', !atingiuLimite);
+    }
+
+    function definirEnderecoPrincipal(idx) {
+      if (!clienteAtivo || !clienteAtivo.enderecos || !clienteAtivo.enderecos[idx]) return;
+      clienteAtivo.enderecoPrincipal = idx;
+      normalizarEstruturaCliente(clienteAtivo);
+      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      registrarPerfilAparelho(clienteAtivo);
+      atualizarHeaderCliente();
+      renderizarListaEnderecosPerfil();
+      mostrarToast(`✓ Endereço de entrega alterado para ${clienteAtivo.rua}!`);
+      recalcularFreteSacola();
+    }
+
+    function iniciarEdicaoEndereco(idx) {
+      if (!clienteAtivo || !clienteAtivo.enderecos || !clienteAtivo.enderecos[idx]) return;
+      indexEnderecoEmEdicao = idx;
+      const end = clienteAtivo.enderecos[idx];
+
+      mudarAbaModal('editar_endereco');
+
+      document.getElementById('cadNome').value = clienteAtivo.nome || '';
+      document.getElementById('cadTelefone').value = clienteAtivo.telefone || clienteAtivo.celular || '';
+      document.getElementById('cadCep').value = end.cep || '';
+      document.getElementById('cadRua').value = end.rua || '';
+      document.getElementById('cadNumero').value = end.numero || '';
+      document.getElementById('cadComplemento').value = end.complemento || '';
+      document.getElementById('cadBairro').value = end.bairro || '';
+      document.getElementById('cadCidade').value = end.cidade || 'São José dos Campos/SP';
+
+      // Marca o rádio correspondente
+      const rads = document.querySelectorAll('input[name="apelidoEnderecoRadio"]');
+      rads.forEach(r => {
+        if (r.value.toLowerCase() === (end.apelido || 'casa').toLowerCase()) {
+          r.checked = true;
+          definirApelidoEndereco(r.value);
+        }
+      });
+
+      // Libera botão de salvar para este endereço já cadastrado
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+      if (btnSalvar) {
+        btnSalvar.disabled = false;
+        btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+      }
+      if (textoBtn) textoBtn.innerText = "Salvar Alterações";
+    }
+
+    function iniciarCadastroNovoEndereco() {
+      if (!clienteAtivo) return;
+      normalizarEstruturaCliente(clienteAtivo);
+      if (clienteAtivo.enderecos.length >= 2) {
+        alert("Você já possui 2 endereços cadastrados. Edite um existente ou exclua para adicionar outro.");
+        return;
+      }
+
+      indexEnderecoEmEdicao = null;
+      mudarAbaModal('novo_endereco');
+
+      document.getElementById('cadNome').value = clienteAtivo.nome || '';
+      document.getElementById('cadTelefone').value = clienteAtivo.telefone || clienteAtivo.celular || '';
+      document.getElementById('cadCep').value = '';
+      document.getElementById('cadRua').value = '';
+      document.getElementById('cadNumero').value = '';
+      document.getElementById('cadComplemento').value = '';
+      document.getElementById('cadBairro').value = '';
+      document.getElementById('cadCidade').value = 'São José dos Campos/SP';
+
+      // Sugere o apelido complementar (se já tem Casa, sugere Trabalho)
+      const temCasa = clienteAtivo.enderecos.some(e => (e.apelido || '').toLowerCase() === 'casa');
+      const sugestao = temCasa ? 'Trabalho' : 'Casa';
+      const rads = document.querySelectorAll('input[name="apelidoEnderecoRadio"]');
+      rads.forEach(r => {
+        if (r.value.toLowerCase() === sugestao.toLowerCase()) {
+          r.checked = true;
+          definirApelidoEndereco(r.value);
+        }
+      });
+
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+      if (btnSalvar) {
+        btnSalvar.disabled = false;
+        btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+      }
+      if (textoBtn) textoBtn.innerText = "Salvar Novo Endereço";
+      document.getElementById('cadCep').focus();
+    }
+
+    function excluirEndereco(idx) {
+      if (!clienteAtivo || !clienteAtivo.enderecos || clienteAtivo.enderecos.length <= 1) {
+        alert("Você precisa manter pelo menos 1 endereço cadastrado.");
+        return;
+      }
+      const end = clienteAtivo.enderecos[idx];
+      const confirmou = confirm(`Deseja remover o endereço "${end.apelido || 'Endereço'} (${end.rua})"?`);
+      if (!confirmou) return;
+
+      clienteAtivo.enderecos.splice(idx, 1);
+      if (clienteAtivo.enderecoPrincipal >= clienteAtivo.enderecos.length) {
+        clienteAtivo.enderecoPrincipal = 0;
+      }
+      normalizarEstruturaCliente(clienteAtivo);
+      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      registrarPerfilAparelho(clienteAtivo);
+      atualizarHeaderCliente();
+      renderizarListaEnderecosPerfil();
+      mostrarToast("Endereço removido com sucesso.");
+      recalcularFreteSacola();
+    }
+
+    // ==============================================================
+    // VALIDAÇÃO EM TEMPO REAL DE WHATSAPP DUPLICADO
+    // Se o número digitado em Primeiro Acesso já existir nos perfis do aparelho:
+    // Bloqueia botão de salvar e oferece botão para entrar direto.
+    // ==============================================================
+    let _ultimoTelVerificado = "";
+
+    function verificarWhatsAppDuplicado(input) {
+      if (modoModalAtual === 'editar_endereco' || modoModalAtual === 'novo_endereco') return;
+      const tel = (input.value || '').replace(/\D/g, '');
+      const boxAviso = document.getElementById('boxAvisoWhatsAppDuplicado');
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+
+      if (tel.length < 10) {
+        if (boxAviso) boxAviso.classList.add('hidden');
+        return;
+      }
+
+      const perfilExistente = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+      if (perfilExistente) {
+        if (boxAviso) boxAviso.classList.remove('hidden');
+        if (btnSalvar) {
+          btnSalvar.disabled = true;
+          btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+        }
+        if (textoBtn) {
+          textoBtn.innerText = "Bloqueado: WhatsApp já cadastrado";
+        }
+      } else {
+        if (boxAviso) boxAviso.classList.add('hidden');
+        if (btnSalvar && !input.dataset.foraArea || input.dataset.foraArea === "false") {
+          btnSalvar.disabled = false;
+          btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+          if (textoBtn) textoBtn.innerText = "Salvar Dados de Entrega";
+        }
+      }
+    }
+
+    function migrarParaLoginComTelefone() {
+      const tel = document.getElementById('cadTelefone').value || '';
+      mudarAbaModal('login');
+      const loginInput = document.getElementById('loginTelefone');
+      if (loginInput) {
+        loginInput.value = tel;
+        loginInput.focus();
+      }
+      const formLogin = loginInput ? loginInput.closest('form') : null;
+      if (formLogin) {
+        // Dispara o login automático diretamente
+        entrarClienteExistente({ preventDefault: () => {} });
       }
     }
 
@@ -2197,14 +2546,6 @@
 
       if (modo === 'perfil' && clienteAtivo) {
         mudarAbaModal('perfil');
-        if (document.getElementById('cadNome')) document.getElementById('cadNome').value = clienteAtivo.nome || '';
-        if (document.getElementById('cadTelefone')) document.getElementById('cadTelefone').value = clienteAtivo.telefone || '';
-        if (document.getElementById('cadCep')) document.getElementById('cadCep').value = clienteAtivo.cep || '';
-        if (document.getElementById('cadRua')) document.getElementById('cadRua').value = clienteAtivo.rua || '';
-        if (document.getElementById('cadNumero')) document.getElementById('cadNumero').value = clienteAtivo.numero || '';
-        if (document.getElementById('cadComplemento')) document.getElementById('cadComplemento').value = clienteAtivo.complemento || '';
-        if (document.getElementById('cadBairro')) document.getElementById('cadBairro').value = clienteAtivo.bairro || '';
-        if (document.getElementById('cadCidade')) document.getElementById('cadCidade').value = clienteAtivo.cidade || 'São José dos Campos/SP';
       } else {
         // Visitante: abre direto em "Já sou cliente" se já houver cadastro neste aparelho
         mudarAbaModal((modo === 'login' || obterPerfisAparelho().length > 0) ? 'login' : 'cadastro');
@@ -2252,11 +2593,12 @@
 
       const perfil = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
       if (perfil) {
-        clienteAtivo = perfil;
+        clienteAtivo = normalizarEstruturaCliente(perfil);
         localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        registrarPerfilAparelho(clienteAtivo);
         atualizarHeaderCliente();
         fecharModalCadastro();
-        mostrarToast(`✓ Bem-vindo(a) de volta, ${(perfil.nome || '').split(' ')[0]}!`);
+        mostrarToast(`✓ Bem-vindo(a) de volta, ${(clienteAtivo.nome || '').split(' ')[0]}!`);
         recalcularFreteSacola();
         return;
       }
@@ -2314,7 +2656,7 @@
       try {
         const salvo = localStorage.getItem('dona_marmita_cliente');
         if (salvo) {
-          clienteAtivo = JSON.parse(salvo);
+          clienteAtivo = normalizarEstruturaCliente(JSON.parse(salvo));
           registrarPerfilAparelho(clienteAtivo);
         }
       } catch (e) {
@@ -2755,6 +3097,16 @@
         return;
       }
 
+      // Checagem de WhatsApp Duplicado no Primeiro Acesso
+      if (modoModalAtual === 'cadastro') {
+        const perfilDuplicado = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+        if (perfilDuplicado) {
+          verificarWhatsAppDuplicado(document.getElementById('cadTelefone'));
+          alert("📍 WHATSAPP JÁ CADASTRADO:\n\nEste número já possui cadastro neste aparelho. Clique em 'Entrar com este número' para acessar sua conta.");
+          return;
+        }
+      }
+
       // Validação Síncrona Obrigatória de Distância e Raio de 15 km antes de salvar o cadastro
       const btnSalvar = document.getElementById('btnSalvarCadastro');
       const textoBtn = document.getElementById('textoBtnSalvar');
@@ -2763,7 +3115,7 @@
 
       const validacaoRaio = await cotarFreteEdgeFunction(cadCep, cadRua, cadBairro, "ENTREGA");
       if (btnSalvar) btnSalvar.disabled = false;
-      if (textoBtn) textoBtn.innerText = "Salvar Dados de Entrega";
+      if (textoBtn) textoBtn.innerText = (modoModalAtual === 'editar_endereco' ? "Salvar Alterações" : (modoModalAtual === 'novo_endereco' ? "Salvar Novo Endereço" : "Salvar Dados de Entrega"));
 
       if (validacaoRaio && !validacaoRaio.sucesso) {
         if (validacaoRaio.codigo_erro === 'FORA_AREA_ENTREGA') {
@@ -2774,7 +3126,7 @@
           if (textoBtn) {
             textoBtn.innerText = "Bloqueado: Fora da Área (> 15 km)";
           }
-          alert("📍 CADASTRO TOTALMENTE BLOQUEADO:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nO botão de salvar foi bloqueado e este endereço não pode ser cadastrado para entrega.");
+          alert("📍 ENDEREÇO BLOQUEADO:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nO botão de salvar foi bloqueado e este endereço não pode ser cadastrado para entrega.");
           return;
         } else {
           // Se for CEP de São José dos Campos e houver indisponibilidade temporária de geocodificação externa:
@@ -2789,10 +3141,12 @@
         }
       }
 
-      clienteAtivo = {
-        nome: nome,
-        telefone: document.getElementById('cadTelefone').value.trim(),
-        celular: tel,
+      // Monta o objeto de endereço
+      const novoEndObj = {
+        id: (modoModalAtual === 'editar_endereco' && indexEnderecoEmEdicao !== null && clienteAtivo?.enderecos?.[indexEnderecoEmEdicao]?.id) 
+              ? clienteAtivo.enderecos[indexEnderecoEmEdicao].id 
+              : ('end-' + Date.now()),
+        apelido: apelidoEnderecoSelecionado || 'Casa',
         cep: cadCep,
         rua: cadRua,
         numero: cadNumero,
@@ -2801,12 +3155,44 @@
         cidade: cadCidade
       };
 
+      if (!clienteAtivo) {
+        // Primeiro Cadastro
+        clienteAtivo = {
+          nome: nome,
+          telefone: document.getElementById('cadTelefone').value.trim(),
+          celular: tel,
+          enderecos: [novoEndObj],
+          enderecoPrincipal: 0
+        };
+      } else {
+        // Atualização de cliente existente
+        clienteAtivo.nome = nome;
+        normalizarEstruturaCliente(clienteAtivo);
+
+        if (modoModalAtual === 'editar_endereco' && indexEnderecoEmEdicao !== null && clienteAtivo.enderecos[indexEnderecoEmEdicao]) {
+          clienteAtivo.enderecos[indexEnderecoEmEdicao] = novoEndObj;
+        } else if (modoModalAtual === 'novo_endereco') {
+          if (clienteAtivo.enderecos.length >= 2) {
+            alert("Limite máximo de 2 endereços atingido.");
+            return;
+          }
+          clienteAtivo.enderecos.push(novoEndObj);
+          // Torna o novo endereço o principal recém-adicionado
+          clienteAtivo.enderecoPrincipal = clienteAtivo.enderecos.length - 1;
+        } else {
+          // Edição direta de cadastro
+          clienteAtivo.enderecos[clienteAtivo.enderecoPrincipal || 0] = novoEndObj;
+        }
+      }
+
+      normalizarEstruturaCliente(clienteAtivo);
+
       // Persiste no localStorage do navegador do cliente (sem senhas)
       localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
       registrarPerfilAparelho(clienteAtivo);
       atualizarHeaderCliente();
       fecharModalCadastro();
-      mostrarToast('✓ Dados de entrega salvos com sucesso!');
+      mostrarToast(modoModalAtual === 'editar_endereco' ? '✓ Endereço atualizado com sucesso!' : '✓ Dados de entrega salvos com sucesso!');
       recalcularFreteSacola();
     }
 
