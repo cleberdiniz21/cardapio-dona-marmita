@@ -1624,9 +1624,19 @@
 
         // Validação obrigatória de Cotação de Frete para Entrega
         if (tipoAtendimento === 'entrega') {
+          // Revalida em tempo real o endereço atual do cliente antes de disparar o pedido
           if (!cotacaoAtiva || !cotacaoAtiva.quote_id) {
-            alert("Aguarde a cotação de frete ser calculada ou informe seu CEP.");
-            return;
+            const revalidacaoEnvio = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA");
+            if (!revalidacaoEnvio || !revalidacaoEnvio.sucesso) {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-utensils text-base"></i> <span>Enviar Pedido para a Cozinha</span>`;
+              }
+              alert("📍 BLOQUEIO DE ENTREGA:\n\nSeu endereço ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante. Por favor, selecione RETIRADA NO LOCAL para concluir seu pedido!");
+              return;
+            }
+            cotacaoAtiva = revalidacaoEnvio;
+            taxaFreteCalculada = revalidacaoEnvio.frete_reais;
           }
         }
 
@@ -2257,7 +2267,6 @@
         try {
           const res = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
           const data = await res.json();
-          loading.classList.add('hidden');
 
           if (!data.erro) {
             const cadRua = document.getElementById('cadRua');
@@ -2274,15 +2283,45 @@
             cadCidade.value = `${data.localidade || 'São José dos Campos'}/${data.uf || 'SP'}`;
             cadCidade.readOnly = true;
 
-            status.innerText = '✓ Endereço localizado via CEP';
-            status.className = 'text-[10px] font-bold text-emerald-600';
-            if (cadNumero) cadNumero.focus();
+            status.innerText = 'Calculando distância de entrega...';
+            status.className = 'text-[10px] font-bold text-amber-600';
+
+            // Validação Imediata do Raio Máximo de 15 km com a Edge Function
+            const checagemFrete = await cotarFreteEdgeFunction(cepLimpo, data.logradouro, data.bairro, "ENTREGA");
+            loading.classList.add('hidden');
+
+            if (checagemFrete && !checagemFrete.sucesso) {
+              if (checagemFrete.codigo_erro === 'FORA_AREA_ENTREGA') {
+                status.innerText = '❌ Fora da área de entrega (> 15 km)';
+                status.className = 'text-[10px] font-bold text-rose-600';
+                alert("📍 ATENÇÃO: O CEP informado está além do raio máximo de 15 km atendido pelo nosso restaurante!\n\nPara este endereço não realizamos entregas. Você pode continuar o pedido selecionando a opção 'RETIRADA NO LOCAL'.");
+                input.dataset.foraArea = "true";
+              } else {
+                status.innerText = '⚠️ Não foi possível validar a entrega deste CEP';
+                status.className = 'text-[10px] font-bold text-amber-600';
+                input.dataset.foraArea = "false";
+              }
+            } else if (checagemFrete && checagemFrete.sucesso) {
+              input.dataset.foraArea = "false";
+              const km = (checagemFrete.distancia_metros / 1000).toFixed(1).replace('.', ',');
+              status.innerText = `✓ Endereço elegível (${km} km - Frete R$ ${checagemFrete.frete_reais.toFixed(2)})`;
+              status.className = 'text-[10px] font-bold text-emerald-600';
+              if (cadNumero) cadNumero.focus();
+            } else {
+              loading.classList.add('hidden');
+              input.dataset.foraArea = "false";
+              status.innerText = '✓ Endereço localizado via CEP';
+              status.className = 'text-[10px] font-bold text-emerald-600';
+            }
           } else {
+            loading.classList.add('hidden');
+            input.dataset.foraArea = "false";
             status.innerText = 'CEP não encontrado';
             status.className = 'text-[10px] font-bold text-rose-500';
           }
         } catch (err) {
           loading.classList.add('hidden');
+          input.dataset.foraArea = "false";
           status.innerText = 'Erro ao buscar CEP';
         }
       }
@@ -2558,6 +2597,30 @@
       if (!cadNumero) {
         alert("Por favor, preencha o número do seu endereço.");
         return;
+      }
+
+      // Validação Síncrona Obrigatória de Distância e Raio de 15 km antes de salvar o cadastro
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+      if (btnSalvar) btnSalvar.disabled = true;
+      if (textoBtn) textoBtn.innerText = "Validando raio de 15 km...";
+
+      const validacaoRaio = await cotarFreteEdgeFunction(cadCep, cadRua, cadBairro, "ENTREGA");
+      if (btnSalvar) btnSalvar.disabled = false;
+      if (textoBtn) textoBtn.innerText = "Salvar Dados de Entrega";
+
+      if (validacaoRaio && !validacaoRaio.sucesso) {
+        if (validacaoRaio.codigo_erro === 'FORA_AREA_ENTREGA') {
+          alert("📍 CADASTRO BLOQUEADO PARA ENTREGA:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nVocê não poderá selecionar entrega para este local, mas pode salvar seu cadastro para pedidos com RETIRADA NO BALCÃO!");
+          
+          const desejaRetirada = confirm("Deseja salvar este endereço mesmo assim para utilizar na modalidade RETIRADA NO BALCÃO?");
+          if (!desejaRetirada) {
+            return;
+          }
+        } else {
+          alert("⚠️ Não foi possível validar a localização deste endereço: " + (validacaoRaio.mensagem || "Erro na cotação."));
+          return;
+        }
       }
 
       clienteAtivo = {
