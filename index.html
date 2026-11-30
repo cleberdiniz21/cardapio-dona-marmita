@@ -2655,8 +2655,15 @@
           alert("📍 CADASTRO TOTALMENTE BLOQUEADO:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nO botão de salvar foi bloqueado e este endereço não pode ser cadastrado para entrega.");
           return;
         } else {
-          alert("⚠️ Não foi possível validar a localização deste endereço: " + (validacaoRaio.mensagem || "Erro na cotação."));
-          return;
+          // Se for CEP de São José dos Campos e houver indisponibilidade temporária de geocodificação externa:
+          const cidNorm = (cadCidade || '').toUpperCase();
+          const eSjc = cidNorm.includes('JOSE') || cidNorm.includes('CAMPOS') || cidNorm.includes('SJC') || cadCep.startsWith('122');
+          if (eSjc) {
+            console.warn("[Cadastro] Coordenadas temporariamente indisponíveis para SJC, permitindo salvar cadastro com verificação posterior na sacola.");
+          } else {
+            alert("⚠️ Não foi possível validar a localização deste endereço: " + (validacaoRaio.mensagem || "Erro na cotação."));
+            return;
+          }
         }
       }
 
