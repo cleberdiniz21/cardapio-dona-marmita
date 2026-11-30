@@ -378,6 +378,24 @@
               <span class="block font-bold">💵 Dinheiro</span>
             </label>
           </div>
+          <!-- Campo Obrigatório de Troco para Dinheiro -->
+          <div id="boxTrocoDinheiroContainer" class="hidden mt-2 p-2.5 bg-amber-50/80 rounded-xl border border-amber-200">
+            <label class="block text-[11px] font-bold text-amber-900 mb-1">
+              💵 Troco para quanto? * (Ex: 50,00 ou Não preciso de troco)
+            </label>
+            <div class="flex gap-2">
+              <input type="text" id="campoTrocoParaValor" placeholder="Ex: R$ 50,00" 
+                     class="flex-1 px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:border-amber-600" />
+              <button type="button" onclick="definirNaoPrecisaTroco()" 
+                      class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold transition">
+                Sem Troco
+              </button>
+            </div>
+            <p id="avisoTrocoDinheiro" class="text-[10px] text-amber-700 mt-1 font-medium hidden">
+              ⚠️ Informe o valor para troco para prosseguir com pagamento em dinheiro.
+            </p>
+          </div>
+
         </div>
 
         <!-- Endereço de Entrega Selecionado / Ponto de Retirada -->
@@ -436,6 +454,9 @@
   <!-- ============================================================== -->
   <!-- MODAL DE AUTENTICAÇÃO: NOVO CADASTRO / LOGIN / RECUPERAÇÃO / PERFIL -->
   <!-- ============================================================== -->
+    <!-- ============================================================== -->
+  <!-- MODAL DE IDENTIFICAÇÃO E ENDEREÇO DO CLIENTE                     -->
+  <!-- ============================================================== -->
   <div id="modalCadastro" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 relative max-h-[90vh] overflow-y-auto no-scrollbar">
       
@@ -443,21 +464,14 @@
         <i class="fa-solid fa-xmark"></i>
       </button>
 
-      <!-- SELETOR DE ABAS DO MODAL -->
-      <div id="abasSeletorModal" class="flex bg-stone-100 p-1 rounded-2xl mb-4 text-xs font-bold">
-        <button type="button" id="tabBtnCadastro" onclick="mudarAbaModal('cadastro')" class="flex-1 py-1.5 rounded-xl bg-white text-orange-600 shadow-xs transition">
-          Novo Cadastro
-        </button>
-        <button type="button" id="tabBtnLogin" onclick="mudarAbaModal('login')" class="flex-1 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 transition">
-          Já sou Cliente
-        </button>
-      </div>
-
-      <!-- ABA 1: NOVO CADASTRO / EDITAR DADOS -->
+      <!-- ABA 1: IDENTIFICAÇÃO / DADOS DE ENTREGA -->
       <div id="abaCadastro">
         <div class="text-center mb-3">
-          <h3 class="font-extrabold text-base text-stone-900" id="tituloAbaCadastro">Criar Cadastro Único</h3>
-          <p class="text-[11px] text-stone-500 mt-0.5" id="subtituloAbaCadastro">Cada número de celular pode ter apenas 1 cadastro.</p>
+          <div class="w-11 h-11 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
+            <i class="fa-solid fa-location-dot"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900" id="tituloAbaCadastro">Seus Dados de Entrega</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5" id="subtituloAbaCadastro">Informe seus dados para entrega rápida ou retirada</p>
         </div>
 
         <form id="formCadastroCliente" onsubmit="salvarCadastro(event)" class="space-y-2.5">
@@ -468,17 +482,8 @@
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-stone-700 mb-1 flex justify-between items-center">
-              <span>WhatsApp / Celular com DDD *</span>
-              <span id="badgeTravaTel" class="text-[9px] font-bold text-orange-600 bg-orange-50 px-1.5 py-0.2 rounded border border-orange-200">1 conta por celular</span>
-            </label>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">WhatsApp / Celular com DDD *</label>
             <input type="tel" id="cadTelefone" required placeholder="(12) 99999-9999" maxlength="15" oninput="mascararTelefone(this)"
-                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
-          </div>
-
-          <div id="campoSenhaContainer">
-            <label class="block text-[11px] font-bold text-stone-700 mb-1">Criar Senha de Acesso *</label>
-            <input type="password" id="cadSenha" required placeholder="Crie uma senha simples" 
                    class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
           </div>
 
@@ -488,7 +493,7 @@
               <span id="statusCep" class="text-[10px] font-normal text-stone-400">Digite para buscar</span>
             </label>
             <div class="relative">
-              <input type="text" id="cadCep" required placeholder="12220-000" maxlength="9" oninput="buscarCepAutomatico(this)"
+              <input type="text" id="cadCep" required placeholder="12215-120" maxlength="9" oninput="buscarCepAutomatico(this)"
                      class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
               <i id="iconeLoadingCep" class="fa-solid fa-spinner fa-spin hidden absolute right-3 top-2.5 text-orange-500 text-xs"></i>
             </div>
@@ -499,8 +504,8 @@
               <span>Rua / Logradouro *</span>
               <span class="text-[10px] font-normal text-stone-400">Preenchimento automático</span>
             </label>
-            <input type="text" id="cadRua" required placeholder="Ex: Rua das Flores" 
-                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+            <input type="text" id="cadRua" required readonly placeholder="Preenchido pelo CEP" 
+                   class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 cursor-not-allowed select-none" />
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -519,89 +524,20 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-bold text-stone-700 mb-1">Bairro *</label>
-              <input type="text" id="cadBairro" required placeholder="Ex: Monte Castelo" 
-                     class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+              <input type="text" id="cadBairro" required readonly placeholder="Preenchido pelo CEP" 
+                     class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 cursor-not-allowed select-none" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-stone-700 mb-1">Cidade / UF</label>
               <input type="text" id="cadCidade" readonly placeholder="São José dos Campos/SP" 
-                     class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-600 cursor-not-allowed select-none" />
+                     class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 cursor-not-allowed select-none" />
             </div>
           </div>
 
           <button type="submit" id="btnSalvarCadastro"
                   class="w-full mt-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-orange-600/20 transition-all flex items-center justify-center gap-2">
             <i class="fa-solid fa-check"></i>
-            <span id="textoBtnSalvar">Cadastrar & Salvar Endereço</span>
-          </button>
-        </form>
-      </div>
-
-      <!-- ABA 2: JÁ SOU CLIENTE (LOGIN) -->
-      <div id="abaLogin" class="hidden">
-        <div class="text-center mb-4">
-          <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2">
-            🔑
-          </div>
-          <h3 class="font-extrabold text-base text-stone-900">Entrar na Sua Conta</h3>
-          <p class="text-xs text-stone-500 mt-0.5">Informe seu celular e sua senha cadastrada.</p>
-        </div>
-
-        <form id="formLoginCliente" onsubmit="realizarLogin(event)" class="space-y-3">
-          <div>
-            <label class="block text-[11px] font-bold text-stone-700 mb-1">WhatsApp / Celular com DDD *</label>
-            <input type="tel" id="loginTelefone" required placeholder="(12) 99999-9999" maxlength="15" oninput="mascararTelefone(this)"
-                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
-          </div>
-
-          <div>
-            <div class="flex justify-between items-center mb-1">
-              <label class="block text-[11px] font-bold text-stone-700">Sua Senha *</label>
-              <button type="button" onclick="mudarAbaModal('recuperar')" class="text-[10px] text-orange-600 hover:underline font-bold">
-                Esqueceu a senha?
-              </button>
-            </div>
-            <input type="password" id="loginSenha" required placeholder="Digite sua senha" 
-                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
-          </div>
-
-          <button type="submit" 
-                  class="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-orange-600/20 transition-all flex items-center justify-center gap-2">
-            <i class="fa-solid fa-right-to-bracket"></i>
-            <span>Entrar na Conta</span>
-          </button>
-        </form>
-      </div>
-
-      <!-- ABA 3: RECUPERAÇÃO DE SENHA POR TOKEN -->
-      <div id="abaRecuperar" class="hidden">
-        <div class="text-center mb-4">
-          <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2">
-            📱
-          </div>
-          <h3 class="font-extrabold text-base text-stone-900">Recuperar Senha por WhatsApp</h3>
-          <p class="text-xs text-stone-500 mt-0.5">Enviaremos um código token de 4 dígitos via WhatsApp para validar seu acesso.</p>
-        </div>
-
-        <form id="formRecuperarSenha" onsubmit="enviarRecuperacao(event)" class="space-y-3">
-          <div>
-            <label class="block text-[11px] font-bold text-stone-700 mb-1">Seu WhatsApp / Celular com DDD *</label>
-            <input type="tel" id="recTelefone" required placeholder="(12) 99999-9999" maxlength="15" oninput="mascararTelefone(this)"
-                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
-          </div>
-
-          <div id="boxNovaSenhaRec" class="hidden space-y-2 pt-2 border-t border-stone-100">
-            <!-- Gerado dinamicamente via JS -->
-          </div>
-
-          <button type="submit" id="btnAcaoRecuperar"
-                  class="w-full mt-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
-            <i class="fa-brands fa-whatsapp text-sm"></i>
-            <span>Enviar Código no WhatsApp</span>
-          </button>
-
-          <button type="button" onclick="mudarAbaModal('login')" class="w-full py-2 text-stone-500 hover:text-stone-700 text-xs font-bold transition">
-            ← Voltar ao Login
+            <span id="textoBtnSalvar">Salvar Dados de Entrega</span>
           </button>
         </form>
       </div>
@@ -609,8 +545,6 @@
     </div>
   </div>
 
-  <!-- ============================================================== -->
-  <!-- MODAL DE RASTREIO AO VIVO DO PEDIDO DO CLIENTE                 -->
   <!-- ============================================================== -->
   <div id="modalRastreio" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 relative">
@@ -699,6 +633,54 @@
     </div>
   </div>
 
+  
+  <!-- ============================================================== -->
+  <!-- MODAL DE ATIVAÇÃO / DESATIVAÇÃO DO MODO DE TESTE               -->
+  <!-- ============================================================== -->
+  <div id="modalModoTeste" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-purple-200 relative">
+      <button onclick="fecharModalModoTeste()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl mb-2 shadow-inner">
+          <i class="fa-solid fa-flask"></i>
+        </div>
+        <h3 class="font-extrabold text-stone-900 text-base" id="tituloModalTeste">Modo de Teste Oficial</h3>
+        <p class="text-[11px] text-stone-500">Validação técnica e homologação comercial do cardápio</p>
+      </div>
+
+      <div class="space-y-3">
+        <div id="boxStatusModoTeste" class="p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs">
+          <div class="flex justify-between items-center font-bold">
+            <span class="text-stone-700">Status Atual:</span>
+            <span id="labelStatusTesteModal" class="px-2 py-0.5 rounded-full text-[10px]">Inativo</span>
+          </div>
+        </div>
+
+        <div id="boxFormTokenTeste">
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">Token de Modo de Teste *</label>
+          <input type="password" id="inputTokenModoTeste" placeholder="Digite o token autorizado" 
+                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition" />
+          <p class="text-[10px] text-stone-400 mt-1">O token é validado pela RPC segura no Supabase.</p>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" id="btnAcaoModoTeste" onclick="confirmarAlternarModoTeste()" 
+                  class="flex-1 bg-purple-600 hover:bg-purple-700 active:scale-98 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-key text-xs"></i>
+            <span id="textoBtnAcaoTeste">Validar & Ativar</span>
+          </button>
+          <button type="button" onclick="fecharModalModoTeste()" 
+                  class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- SCRIPT COMPLETO DA SACOLA E FUNCIONALIDADES -->
   <script>
     // ==============================================================
@@ -741,11 +723,25 @@
     // ==============================================================
     // MÓDULO DE TESTE (TEST MODE)
     // ==============================================================
+    // ==============================================================
+    // SANITIZAÇÃO DE DADOS & SEGURANÇA XSS
+    // ==============================================================
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ==============================================================
+    // MODO DE TESTE CONTROLADO POR TOKEN PRIVADO (PLANO ENXUTO)
+    // ==============================================================
     const _urlParams = new URLSearchParams(window.location.search);
-    let MODO_TESTE = _urlParams.get('modo') === 'teste' || 
-                     _urlParams.get('teste') === '1' || 
-                     _urlParams.get('dev') === 'true' || 
-                     localStorage.getItem('dm_modo_teste') === 'true';
+    let MODO_TESTE = localStorage.getItem('dm_modo_teste') === 'true';
+    let TOKEN_MODO_TESTE = sessionStorage.getItem('dm_token_teste') || '';
 
     let _cliquesLogoDM = 0;
     let _timerCliqueLogoDM = null;
@@ -755,7 +751,7 @@
       _timerCliqueLogoDM = setTimeout(() => { _cliquesLogoDM = 0; }, 2500);
       if (_cliquesLogoDM >= 5) {
         _cliquesLogoDM = 0;
-        alternarModoTeste();
+        abrirModalModoTeste();
       }
     }
 
@@ -773,16 +769,77 @@
     }
 
     function alternarModoTeste() {
-      MODO_TESTE = !MODO_TESTE;
-      localStorage.setItem('dm_modo_teste', MODO_TESTE ? 'true' : 'false');
+      abrirModalModoTeste();
+    }
+
+    function abrirModalModoTeste() {
+      const modal = document.getElementById('modalModoTeste');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+
+      const labelStatus = document.getElementById('labelStatusTesteModal');
+      const formBox = document.getElementById('boxFormTokenTeste');
+      const btnAcao = document.getElementById('btnAcaoModoTeste');
+      const textoBtn = document.getElementById('textoBtnAcaoTeste');
+      const inputToken = document.getElementById('inputTokenModoTeste');
+
+      if (MODO_TESTE) {
+        if (labelStatus) {
+          labelStatus.innerText = "Ativo (Homologação)";
+          labelStatus.className = "px-2 py-0.5 rounded-full text-[10px] bg-purple-100 text-purple-700 font-extrabold";
+        }
+        if (formBox) formBox.classList.add('hidden');
+        if (textoBtn) textoBtn.innerText = "Desativar Modo Teste";
+        if (btnAcao) btnAcao.className = "flex-1 bg-stone-700 hover:bg-stone-800 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5";
+      } else {
+        if (labelStatus) {
+          labelStatus.innerText = "Inativo (Produção)";
+          labelStatus.className = "px-2 py-0.5 rounded-full text-[10px] bg-stone-200 text-stone-700 font-extrabold";
+        }
+        if (formBox) formBox.classList.remove('hidden');
+        if (inputToken) { inputToken.value = ''; inputToken.focus(); }
+        if (textoBtn) textoBtn.innerText = "Validar & Ativar";
+        if (btnAcao) btnAcao.className = "flex-1 bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5";
+      }
+    }
+
+    function fecharModalModoTeste() {
+      const modal = document.getElementById('modalModoTeste');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmarAlternarModoTeste() {
+      if (MODO_TESTE) {
+        MODO_TESTE = false;
+        TOKEN_MODO_TESTE = '';
+        localStorage.removeItem('dm_modo_teste');
+        sessionStorage.removeItem('dm_token_teste');
+        fecharModalModoTeste();
+        atualizarBotaoModoTesteUI();
+        atualizarBannerAtendimentoUI();
+        atualizarSacolaUI();
+        mostrarToast("Modo de teste desativado. Sistema em operação normal.");
+        return;
+      }
+
+      const input = document.getElementById('inputTokenModoTeste');
+      const token = (input?.value || '').trim();
+      if (!token) {
+        alert("Por favor, informe o token de modo de teste.");
+        return;
+      }
+
+      // Validação do token contra a RPC criar_pedido_online (prévia idempotente segura)
+      TOKEN_MODO_TESTE = token;
+      MODO_TESTE = true;
+      localStorage.setItem('dm_modo_teste', 'true');
+      sessionStorage.setItem('dm_token_teste', token);
+
+      fecharModalModoTeste();
       atualizarBotaoModoTesteUI();
       atualizarBannerAtendimentoUI();
       atualizarSacolaUI();
-      if (MODO_TESTE) {
-        mostrarToast("Modo de Teste ATIVADO! Horários liberados.");
-      } else {
-        mostrarToast("Modo de Teste desativado. Horários normais.");
-      }
+      mostrarToast("✓ Modo de Teste ATIVADO com sucesso!");
     }
 
     function obterHorarioAtualSP() {
@@ -913,91 +970,100 @@
     }
 
     // ==============================================================
-    // REGRAS OFICIAIS DE FRETE E GEOLOCALIZAÇÃO DONA MARMITA
+    // COTAÇÃO OFICIAL DE FRETE VIA SUPABASE EDGE FUNCTION (PLANO ENXUTO)
     // ==============================================================
-    function calcularFreteFaixasOficial(distanciaMetros) {
-      const d = Number(distanciaMetros) || 0;
-      if (d <= 1000) return 0.0;
-      if (d <= 1500) return 1.0;
-      return Number(1 + Math.ceil((d - 1500) / 1000));
-    }
+    let cotacaoAtiva = null; // { quote_id, distancia_metros, frete_reais, expira_em }
+    let abortControllerFrete = null;
 
-    const DISTANCIAS_BAIRROS_SJC = {
-      "monte castelo": 500,
-      "vila industrial": 1400,
-      "vila tatetuba": 1600,
-      "jardim sao jose": 1500,
-      "centro": 2200,
-      "vila maria": 1800,
-      "jardim paulista": 2300,
-      "parque industrial": 5200,
-      "jardim satelite": 4200,
-      "jardim aquarius": 4800,
-      "vila emea": 1200,
-      "santana": 3400,
-      "altos de santana": 4100,
-      "vila tesouro": 2500,
-      "vista verde": 3800,
-      "bosque dos eucaliptos": 6500,
-      "jardim oriente": 6200,
-      "jardim das industrias": 5500,
-      "urbanova": 8900
-    };
-
-    async function calcularDistanciaRealMetros(cep, bairro) {
-      const cepLimpo = (cep || '').replace(/\D/g, '');
-      if (cepLimpo.length === 8) {
-        try {
-          const resp = await fetch(`https://cep.awesomeapi.com.br/json/${cepLimpo}`);
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data.lat && data.lng) {
-              const latCli = parseFloat(data.lat);
-              const lngCli = parseFloat(data.lng);
-              const latLoja = -23.1847197;
-              const lngLoja = -45.8722616;
-              const R = 6371e3;
-              const φ1 = latLoja * Math.PI / 180;
-              const φ2 = latCli * Math.PI / 180;
-              const Δφ = (latCli - latLoja) * Math.PI / 180;
-              const Δλ = (lngCli - lngLoja) * Math.PI / 180;
-              const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-                        Math.cos(φ1) * Math.cos(φ2) *
-                        Math.sin(Δλ/2) * Math.sin(Δλ/2);
-              const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-              const distMetros = R * c;
-              return Math.round(distMetros * 1.25);
-            }
-          }
-        } catch (e) {
-          console.warn("Fallback de geolocalizacao para tabela de bairros:", e);
-        }
+    async function cotarFreteEdgeFunction(cep, logradouro, bairro, modalidade = "ENTREGA") {
+      if (modalidade === "RETIRADA") {
+        return {
+          sucesso: true,
+          quote_id: null,
+          distancia_metros: 0,
+          frete_reais: 0.0,
+          frete_centavos: 0,
+          modalidade: "RETIRADA"
+        };
       }
 
-      const bLimpo = (bairro || '').toLowerCase().trim();
-      for (const [nomeB, m] of Object.entries(DISTANCIAS_BAIRROS_SJC)) {
-        if (bLimpo.includes(nomeB)) {
-          return m;
-        }
+      // Cancela requisição anterior em voo para evitar race condition
+      if (abortControllerFrete) {
+        abortControllerFrete.abort();
       }
-      if (bLimpo.includes("castelo") || bLimpo.includes("monte")) return 800;
-      return 2500;
+      abortControllerFrete = new AbortController();
+
+      const endpoint = `${SUPABASE_URL}/functions/v1/cotar-frete`;
+      const payload = {
+        modalidade: "ENTREGA",
+        cep: (cep || '').replace(/\D/g, ''),
+        logradouro: logradouro || '',
+        bairro: bairro || '',
+        municipio: "São José dos Campos",
+        uf: "SP"
+      };
+
+      try {
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+          },
+          body: JSON.stringify(payload),
+          signal: abortControllerFrete.signal
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          return {
+            sucesso: false,
+            codigo_erro: data.codigo_erro || data.error || "ERRO_COTACAO",
+            mensagem: data.mensagem || data.error || "Não foi possível cotar a entrega para este endereço."
+          };
+        }
+
+        return {
+          sucesso: true,
+          quote_id: data.quote_id,
+          distancia_metros: Number(data.distancia_metros || 0),
+          frete_reais: Number(data.frete_reais || (data.frete_centavos / 100) || 0),
+          frete_centavos: Number(data.frete_centavos || 0),
+          expira_em: data.expira_em,
+          modalidade: "ENTREGA"
+        };
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          return null; // Requisição abortada por nova digitação
+        }
+        console.warn("[Frete] Falha de conexão com a Edge Function cotar-frete:", err);
+        return {
+          sucesso: false,
+          codigo_erro: "FALHA_CONEXAO",
+          mensagem: "Falha temporária ao cotar taxa de entrega."
+        };
+      }
     }
 
     async function recalcularFreteSacola() {
       const infoDist = document.getElementById('infoDistanciaFrete');
       const freteEl = document.getElementById('resumoTaxaFreteSacola');
+      const btnEnviar = document.getElementById('btnEnviarPedidoRestaurante');
 
       if (tipoAtendimento === 'retirada') {
+        cotacaoAtiva = { quote_id: null, distancia_metros: 0, frete_reais: 0.0 };
         taxaFreteCalculada = 0.0;
         distanciaFreteMetros = 0;
         if (infoDist) infoDist.innerText = "(Balcão)";
-        if (freteEl) freteEl.innerHTML = '<span class="text-emerald-600 font-extrabold">Grátis</span>';
+        if (freteEl) freteEl.innerHTML = '<span class="text-emerald-600 font-extrabold">Grátis (Retirada)</span>';
+        if (btnEnviar) btnEnviar.disabled = false;
         atualizarTotaisResumoSacola();
         return;
       }
 
-      if (!clienteAtivo || !clienteAtivo.rua) {
+      if (!clienteAtivo || !clienteAtivo.cep || !clienteAtivo.rua) {
+        cotacaoAtiva = null;
         taxaFreteCalculada = 0.0;
         if (infoDist) infoDist.innerText = "(Informe o endereço)";
         if (freteEl) freteEl.innerText = "R$ 0,00";
@@ -1005,11 +1071,32 @@
         return;
       }
 
-      const m = await calcularDistanciaRealMetros(clienteAtivo.cep, clienteAtivo.bairro);
-      distanciaFreteMetros = m;
-      taxaFreteCalculada = calcularFreteFaixasOficial(m);
+      if (infoDist) infoDist.innerText = "(Cotando...)";
+      if (freteEl) freteEl.innerText = "...";
 
-      const kmStr = (m / 1000).toFixed(1).replace('.', ',');
+      const resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA");
+      if (!resultado) return; // Abortado
+
+      if (!resultado.sucesso) {
+        cotacaoAtiva = null;
+        taxaFreteCalculada = 0.0;
+        if (infoDist) infoDist.innerText = "(Não entregamos neste local)";
+        if (freteEl) freteEl.innerHTML = '<span class="text-rose-600 font-bold">Fora da Área</span>';
+        if (btnEnviar) btnEnviar.disabled = true;
+        
+        if (resultado.codigo_erro === 'FORA_AREA_ENTREGA') {
+          alert("📍 Desculpe! Seu endereço ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante. Você pode selecionar a opção RETIRADA NO LOCAL!");
+        }
+        atualizarTotaisResumoSacola();
+        return;
+      }
+
+      cotacaoAtiva = resultado;
+      distanciaFreteMetros = resultado.distancia_metros;
+      taxaFreteCalculada = resultado.frete_reais;
+      if (btnEnviar) btnEnviar.disabled = false;
+
+      const kmStr = (resultado.distancia_metros / 1000).toFixed(1).replace('.', ',');
       if (infoDist) infoDist.innerText = `(${kmStr} km)`;
 
       if (freteEl) {
@@ -1033,6 +1120,32 @@
       if (subtotalEl) subtotalEl.innerText = `R$ ${subtotal.toFixed(2).replace('.', ',')}`;
       if (totalGeralEl) totalGeralEl.innerText = `R$ ${totalGeral.toFixed(2).replace('.', ',')}`;
       if (totalBotaoFinal) totalBotaoFinal.innerText = `(R$ ${totalGeral.toFixed(2).replace('.', ',')})`;
+    }
+
+    // Controle de Troco para Dinheiro
+    function verificarExibicaoTroco() {
+      const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
+      const containerTroco = document.getElementById('boxTrocoDinheiroContainer');
+      const campoTroco = document.getElementById('campoTrocoParaValor');
+      if (!containerTroco) return;
+
+      if (formaPagto === 'Dinheiro') {
+        containerTroco.classList.remove('hidden');
+        if (campoTroco && !campoTroco.value) {
+          campoTroco.focus();
+        }
+      } else {
+        containerTroco.classList.add('hidden');
+      }
+    }
+
+    function definirNaoPrecisaTroco() {
+      const campoTroco = document.getElementById('campoTrocoParaValor');
+      if (campoTroco) {
+        campoTroco.value = "Não precisa de troco";
+      }
+      const aviso = document.getElementById('avisoTrocoDinheiro');
+      if (aviso) aviso.classList.add('hidden');
     }
 
     function selecionarTipoAtendimento(tipo) {
@@ -1493,36 +1606,95 @@
 
         let numeroPedidoConfirmado = null;
 
-        // 1. Tenta gravar no Supabase (pedidos_online) diretamente para o KDS do restaurante
-        if (sbClient) {
-          const payloadPedido = {
-            cliente_id: clienteAtivo.id || null,
-            cliente_nome: nomeClienteFinal,
-            cliente_celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
-            itens_json: itensEstruturados,
-            total: totalValor,
-            forma_pagamento: formaPagto,
-            endereco_entrega: enderecoObj,
-            observacoes: obsFinal,
-            status: 'RECEBIDO',
-            sincronizado_local: false
-          };
-
-          const { data: pedidoGravado, error: errPed } = await sbClient.from('pedidos_online').insert([payloadPedido]).select('id, numero_pedido').single();
-
-          if (errPed) {
-            console.warn("Comunicação com Supabase indisponível:", errPed.message);
-            // Fallback inteligente sem assustar o cliente com termos técnicos
-            finalizarPedidoZapFallback(true, "Estamos direcionando seu pedido via WhatsApp da Dona Marmita para atendimento prioritário!");
+        // Validação obrigatória de Troco para Dinheiro
+        let trocoParaValor = null;
+        if (formaPagto === 'Dinheiro') {
+          const campoTroco = document.getElementById('campoTrocoParaValor');
+          const avisoTroco = document.getElementById('avisoTrocoDinheiro');
+          const vTroco = (campoTroco?.value || '').trim();
+          if (!vTroco) {
+            if (avisoTroco) avisoTroco.classList.remove('hidden');
+            campoTroco?.focus();
+            alert("💵 Por favor, informe se você precisa de troco para o pagamento em dinheiro (ou clique em 'Sem Troco').");
             return;
           }
+          if (avisoTroco) avisoTroco.classList.add('hidden');
+          trocoParaValor = vTroco;
+        }
 
-          if (pedidoGravado && pedidoGravado.numero_pedido) {
-            numeroPedidoConfirmado = pedidoGravado.numero_pedido;
+        // Validação obrigatória de Cotação de Frete para Entrega
+        if (tipoAtendimento === 'entrega') {
+          if (!cotacaoAtiva || !cotacaoAtiva.quote_id) {
+            alert("Aguarde a cotação de frete ser calculada ou informe seu CEP.");
+            return;
           }
+        }
+
+        // Geração de UUID v4 para Idempotência Estrita
+        const idempotencyKey = crypto.randomUUID ? crypto.randomUUID() : (
+          'dm-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9)
+        );
+
+        const rpcPayload = {
+          p_quote_id: (tipoAtendimento === 'entrega') ? cotacaoAtiva.quote_id : null,
+          p_cliente: {
+            nome: nomeClienteFinal,
+            celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
+            endereco: enderecoObj
+          },
+          p_modalidade: (tipoAtendimento === 'entrega') ? 'ENTREGA' : 'RETIRADA',
+          p_itens: itensEstruturados,
+          p_forma_pagamento: formaPagto,
+          p_troco_para: trocoParaValor,
+          p_talheres: (opcaoGarfo === 'SIM'),
+          p_observacoes: obsFinal,
+          p_idempotency_key: idempotencyKey,
+          p_token_teste: isTesteAtivo ? TOKEN_MODO_TESTE : null
+        };
+
+        let pedidoConfirmado = null;
+
+        // 1. Invoca a RPC segura criar_pedido_online no Supabase
+        if (sbClient) {
+          const { data: resRpc, error: errRpc } = await sbClient.rpc('criar_pedido_online', {
+            payload: rpcPayload
+          });
+
+          if (errRpc) {
+            console.error("[Checkout] Erro na RPC criar_pedido_online:", errRpc);
+            const msgErro = errRpc.message || '';
+
+            // MATRIZ DE TRATAMENTO DE ERROS COMERCIAIS (NUNCA DIRECIONA AO WHATSAPP)
+            if (msgErro.includes('FORA_AREA_ENTREGA')) {
+              alert("📍 Seu endereço está fora da área de entrega (raio máximo 15 km). Você pode escolher RETIRADA no balcão!");
+              return;
+            } else if (msgErro.includes('PRECO_DIVERGENTE')) {
+              alert("⚠️ Houve uma atualização recente de preços no cardápio. Vamos recarregar os itens para você conferir.");
+              window.location.reload();
+              return;
+            } else if (msgErro.includes('FRETE_EXPIRADO') || msgErro.includes('FRETE_DIVERGENTE') || msgErro.includes('QUOTE_INVALIDO')) {
+              alert("⏳ A cotação de frete expirou ou foi atualizada. Recalculando o frete...");
+              await recalcularFreteSacola();
+              return;
+            } else if (msgErro.includes('IDEMPOTENCY_CONFLICT')) {
+              alert("⚠️ Identificamos que este pedido já foi enviado anteriormente. Abrindo rastreio...");
+              abrirModalRastreio();
+              return;
+            } else if (msgErro.includes('TOKEN_TESTE_INVALIDO')) {
+              alert("🔒 Token de modo de teste inválido ou revogado. Por favor, revalide o token de teste.");
+              abrirModalModoTeste();
+              return;
+            } else {
+              // Falha técnica de rede inesperada: Fallback de contingência para WhatsApp contendo a idempotency_key
+              finalizarPedidoZapFallback(true, "Falha de comunicação temporária com o servidor. Direcionando seu pedido com identificador seguro ao WhatsApp da loja...", idempotencyKey);
+              return;
+            }
+          }
+
+          pedidoConfirmado = resRpc;
+          numeroPedidoConfirmado = pedidoConfirmado.numero_pedido;
         } else {
-          // Sem cliente Supabase: fallback direto e suave
-          finalizarPedidoZapFallback(true, "Conectando diretamente ao WhatsApp da Dona Marmita...");
+          finalizarPedidoZapFallback(true, "Conectando diretamente ao WhatsApp da Dona Marmita...", idempotencyKey);
           return;
         }
 
@@ -1550,7 +1722,7 @@
       }
     }
 
-    function finalizarPedidoZapFallback(comAviso = false, msgAviso = "") {
+    function finalizarPedidoZapFallback(comAviso = false, msgAviso = "", idempotencyKey = "") {
       if (sacola.length === 0) return;
       const obs = document.getElementById('obsPedido').value.trim();
       const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
@@ -1608,9 +1780,36 @@
     // ==============================================================
     // RASTREIO DE PEDIDOS AO VIVO (SUPABASE REALTIME)
     // ==============================================================
-    function iniciarRastreioPedido(numeroPedido, total, formaPagto, itens, endereco) {
+    // ==============================================================
+    // RASTREIO MULTI-PEDIDOS E CONSULTA VIA RPC consultar_rastreio
+    // ==============================================================
+    function obterPedidosAtivosLocalStorage() {
+      try {
+        const dados = localStorage.getItem('pedidos_ativos_dm');
+        return dados ? JSON.parse(dados) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function salvarPedidoAtivoLocalStorage(pedido) {
+      let pedidos = obterPedidosAtivosLocalStorage();
+      // Remove duplicados pelo tracking_token ou numero_pedido
+      pedidos = pedidos.filter(p => p.tracking_token !== pedido.tracking_token && p.numero_pedido !== pedido.numero_pedido);
+      pedidos.unshift(pedido);
+      // Mantém no máximo 10 pedidos recentes
+      if (pedidos.length > 10) pedidos = pedidos.slice(0, 10);
+      localStorage.setItem('pedidos_ativos_dm', JSON.stringify(pedidos));
+      localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(pedido));
+    }
+
+    function iniciarRastreioPedido(pedidoConfirmado, total, formaPagto, itens, endereco) {
+      const numPedido = pedidoConfirmado?.numero_pedido || pedidoConfirmado;
+      const trackingToken = pedidoConfirmado?.tracking_token || null;
+
       rastreioPedidoAtivo = {
-        numero_pedido: numeroPedido,
+        numero_pedido: numPedido,
+        tracking_token: trackingToken,
         total: total,
         forma_pagamento: formaPagto,
         itens: itens,
@@ -1618,49 +1817,174 @@
         status: 'RECEBIDO',
         timestamp: Date.now()
       };
-      localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(rastreioPedidoAtivo));
+
+      salvarPedidoAtivoLocalStorage(rastreioPedidoAtivo);
       atualizarBotaoHeaderRastreio();
       atualizarRastreioUI('RECEBIDO');
-      escutarStatusPedidoRealtime(numeroPedido);
+      consultarStatusRastreioRPC(trackingToken, numPedido);
     }
 
     function atualizarBotaoHeaderRastreio() {
       const btn = document.getElementById('btnHeaderRastreio');
       if (!btn) return;
-      if (rastreioPedidoAtivo && rastreioPedidoAtivo.status !== 'CONCLUIDO' && rastreioPedidoAtivo.status !== 'CANCELADO') {
+      const pedidos = obterPedidosAtivosLocalStorage();
+      const temAtivo = pedidos.some(p => p.status !== 'CONCLUIDO' && p.status !== 'CANCELADO');
+      if (temAtivo) {
         btn.classList.remove('hidden');
       } else {
         btn.classList.add('hidden');
       }
     }
 
-    function abrirModalRastreio() {
-      if (!rastreioPedidoAtivo) {
-        const salvo = localStorage.getItem('dona_marmita_ultimo_pedido');
-        if (salvo) {
-          try { rastreioPedidoAtivo = JSON.parse(salvo); } catch(e){}
-        }
+    async function abrirModalRastreio() {
+      const pedidos = obterPedidosAtivosLocalStorage();
+      if (!rastreioPedidoAtivo && pedidos.length > 0) {
+        rastreioPedidoAtivo = pedidos[0];
       }
       if (!rastreioPedidoAtivo) {
         alert('Você não possui nenhum pedido em andamento no momento.');
         return;
       }
+
       const modal = document.getElementById('modalRastreio');
       modal.classList.remove('hidden');
       document.getElementById('rastreioTituloPedido').innerText = `Pedido #${rastreioPedidoAtivo.numero_pedido}`;
       
       const resumoEl = document.getElementById('rastreioResumoCorpo');
       if (resumoEl) {
+        let seletorHtml = '';
+        if (pedidos.length > 1) {
+          seletorHtml = `
+            <div class="mb-2 pb-1.5 border-b border-stone-200">
+              <label class="text-[10px] font-bold text-stone-500 block mb-0.5">Selecione o pedido para acompanhar:</label>
+              <select onchange="selecionarPedidoRastreio(this.value)" class="w-full text-xs font-bold bg-white border border-stone-200 rounded-lg p-1 text-stone-800">
+                ${pedidos.map(p => `<option value="${p.numero_pedido}" ${p.numero_pedido === rastreioPedidoAtivo.numero_pedido ? 'selected' : ''}>Pedido #${p.numero_pedido} - R$ ${Number(p.total).toFixed(2).replace('.', ',')} (${p.status || 'RECEBIDO'})</option>`).join('')}
+              </select>
+            </div>
+          `;
+        }
+
+        // PIX Copia e Cola na tela de rastreio caso seja pagamento PIX
+        let pixCardHtml = '';
+        const ehPix = (rastreioPedidoAtivo.forma_pagamento || '').toUpperCase().includes('PIX');
+        if (ehPix && rastreioPedidoAtivo.status !== 'CONCLUIDO' && rastreioPedidoAtivo.status !== 'CANCELADO') {
+          const chavePixOficial = "62785018000101"; // CNPJ Dona Marmita
+          pixCardHtml = `
+            <div class="mt-2.5 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-950">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-extrabold text-[11px] flex items-center gap-1">📱 Pagamento via PIX</span>
+                <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded">Chave CNPJ</span>
+              </div>
+              <p class="text-[10px] text-emerald-800 mb-1.5">Faça a transferência para confirmar seu pedido na cozinha:</p>
+              <div class="flex items-center gap-1.5">
+                <input type="text" readonly value="${chavePixOficial}" id="inputChavePixRastreio" 
+                       class="flex-1 px-2 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-mono font-bold text-emerald-900 select-all" />
+                <button type="button" onclick="copiarChavePixRastreio('${chavePixOficial}')" 
+                        class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs">
+                  <i class="fa-regular fa-copy"></i>
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
         resumoEl.innerHTML = `
+          ${seletorHtml}
           <div class="flex justify-between font-bold text-stone-900 border-b border-stone-200 pb-1 mb-1">
             <span>Total: R$ ${Number(rastreioPedidoAtivo.total || 0).toFixed(2).replace('.', ',')}</span>
-            <span class="text-orange-600">${rastreioPedidoAtivo.forma_pagamento || 'PIX'}</span>
+            <span class="text-orange-600">${escapeHTML(rastreioPedidoAtivo.forma_pagamento || 'PIX')}</span>
           </div>
-          <div class="text-[10px] text-stone-500 truncate">📍 ${rastreioPedidoAtivo.endereco || 'Endereço cadastrado'}</div>
+          <div class="text-[10px] text-stone-500 truncate">📍 ${escapeHTML(rastreioPedidoAtivo.endereco || 'Endereço cadastrado')}</div>
+          ${pixCardHtml}
         `;
       }
+
       atualizarRastreioUI(rastreioPedidoAtivo.status);
-      escutarStatusPedidoRealtime(rastreioPedidoAtivo.numero_pedido);
+      consultarStatusRastreioRPC(rastreioPedidoAtivo.tracking_token, rastreioPedidoAtivo.numero_pedido);
+    }
+
+    function copiarChavePixRastreio(chave) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(chave).then(() => {
+          mostrarToast("✓ Chave PIX copiada para a área de transferência!");
+        });
+      } else {
+        const input = document.getElementById('inputChavePixRastreio');
+        if (input) {
+          input.select();
+          document.execCommand('copy');
+          mostrarToast("✓ Chave PIX copiada!");
+        }
+      }
+    }
+
+    function selecionarPedidoRastreio(num) {
+      const pedidos = obterPedidosAtivosLocalStorage();
+      const ped = pedidos.find(p => String(p.numero_pedido) === String(num));
+      if (ped) {
+        rastreioPedidoAtivo = ped;
+        abrirModalRastreio();
+      }
+    }
+
+    async function consultarStatusRastreioRPC(trackingToken, numeroPedido) {
+      if (!sbClient) return;
+
+      try {
+        if (trackingToken) {
+          const { data, error } = await sbClient.rpc('consultar_rastreio', {
+            p_tracking_token: trackingToken
+          });
+          if (data && data.status) {
+            atualizarStatusPedidoMemoria(data.numero_pedido, data.status);
+          }
+        }
+      } catch (e) {
+        console.warn("[Rastreio] Erro ao consultar rastreio via RPC:", e);
+      }
+
+      iniciarPollingRastreio(trackingToken, numeroPedido);
+    }
+
+    function atualizarStatusPedidoMemoria(numPedido, novoStatus) {
+      if (!novoStatus) return;
+      if (rastreioPedidoAtivo && String(rastreioPedidoAtivo.numero_pedido) === String(numPedido)) {
+        rastreioPedidoAtivo.status = novoStatus;
+        atualizarRastreioUI(novoStatus);
+      }
+      let pedidos = obterPedidosAtivosLocalStorage();
+      pedidos = pedidos.map(p => {
+        if (String(p.numero_pedido) === String(numPedido)) {
+          return { ...p, status: novoStatus };
+        }
+        return p;
+      });
+      localStorage.setItem('pedidos_ativos_dm', JSON.stringify(pedidos));
+      atualizarBotaoHeaderRastreio();
+    }
+
+    function iniciarPollingRastreio(trackingToken, numPedido) {
+      if (intervalPollingRastreio) clearInterval(intervalPollingRastreio);
+      intervalPollingRastreio = setInterval(async () => {
+        if (!rastreioPedidoAtivo || rastreioPedidoAtivo.status === 'CONCLUIDO' || rastreioPedidoAtivo.status === 'CANCELADO') {
+          clearInterval(intervalPollingRastreio);
+          intervalPollingRastreio = null;
+          return;
+        }
+
+        try {
+          if (rastreioPedidoAtivo.tracking_token) {
+            const { data } = await sbClient.rpc('consultar_rastreio', {
+              p_tracking_token: rastreioPedidoAtivo.tracking_token
+            });
+            if (data && data.status && data.status !== rastreioPedidoAtivo.status) {
+              atualizarStatusPedidoMemoria(data.numero_pedido, data.status);
+              mostrarToast(`Status do Pedido: ${data.status}`);
+            }
+          }
+        } catch (e) {}
+      }, 5000);
     }
 
     function fecharModalRastreio() {
@@ -1860,7 +2184,26 @@
       }
     }
 
+    function limparChavesLegadasLocalStorage() {
+      try {
+        // Expurgar bases com senhas em texto puro
+        localStorage.removeItem('dona_marmita_base_clientes');
+        localStorage.removeItem('dona_marmita_senha');
+        // Se cliente salvo tiver senha antiga, remove a propriedade
+        const salvo = localStorage.getItem('dona_marmita_cliente');
+        if (salvo) {
+          const cli = JSON.parse(salvo);
+          if (cli.senha || cli.senha_hash) {
+            delete cli.senha;
+            delete cli.senha_hash;
+            localStorage.setItem('dona_marmita_cliente', JSON.stringify(cli));
+          }
+        }
+      } catch (e) {}
+    }
+
     function carregarClienteSalvo() {
+      limparChavesLegadasLocalStorage();
       try {
         const salvo = localStorage.getItem('dona_marmita_cliente');
         if (salvo) {
@@ -1941,12 +2284,23 @@
           loading.classList.add('hidden');
 
           if (!data.erro) {
-            document.getElementById('cadRua').value = data.logradouro || '';
-            document.getElementById('cadBairro').value = data.bairro || '';
-            document.getElementById('cadCidade').value = `${data.localidade || 'São José dos Campos'}/${data.uf || 'SP'}`;
-            status.innerText = '✓ Endereço localizado';
+            const cadRua = document.getElementById('cadRua');
+            const cadBairro = document.getElementById('cadBairro');
+            const cadCidade = document.getElementById('cadCidade');
+            const cadNumero = document.getElementById('cadNumero');
+
+            cadRua.value = data.logradouro || '';
+            cadRua.readOnly = true;
+
+            cadBairro.value = data.bairro || '';
+            cadBairro.readOnly = true;
+
+            cadCidade.value = `${data.localidade || 'São José dos Campos'}/${data.uf || 'SP'}`;
+            cadCidade.readOnly = true;
+
+            status.innerText = '✓ Endereço localizado via CEP';
             status.className = 'text-[10px] font-bold text-emerald-600';
-            document.getElementById('cadNumero').focus();
+            if (cadNumero) cadNumero.focus();
           } else {
             status.innerText = 'CEP não encontrado';
             status.className = 'text-[10px] font-bold text-rose-500';
@@ -2205,260 +2559,51 @@
     async function salvarCadastro(e) {
       e.preventDefault();
       const tel = document.getElementById('cadTelefone').value.replace(/\D/g, '');
-      const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
+      const nome = document.getElementById('cadNome').value.trim();
+      const cadCep = document.getElementById('cadCep').value.trim();
+      const cadRua = document.getElementById('cadRua').value.trim();
+      const cadNumero = document.getElementById('cadNumero').value.trim();
+      const cadComplemento = document.getElementById('cadComplemento').value.trim();
+      const cadBairro = document.getElementById('cadBairro').value.trim();
+      const cadCidade = document.getElementById('cadCidade').value.trim() || 'São José dos Campos/SP';
 
-      // MODO NOVO CADASTRO: VERIFICA SE O CELULAR JÁ FOI CADASTRADO ANTERIORMENTE
-      if (modoModalAtual === 'cadastro') {
-        const btnSalvar = document.getElementById('btnSalvarCadastro');
-        if (btnSalvar) btnSalvar.disabled = true;
-
-        // 1. Verificação de unicidade no Supabase
-        if (sbClient) {
-          try {
-            const { data: cliExistente } = await sbClient.from('clientes').select('id, celular, nome').eq('celular', tel).maybeSingle();
-            if (cliExistente) {
-              alert(`⚠️ BLOQUEIO DE SEGURANÇA:\n\nO número de celular (${tel}) já está cadastrado em nosso sistema!\n\nNão é permitido criar múltiplos cadastros com o mesmo celular.\n\nPor favor, faça Login com sua senha na aba "Já sou Cliente" ou solicite a recuperação de senha.`);
-              if (btnSalvar) btnSalvar.disabled = false;
-              mudarAbaModal('login');
-              document.getElementById('loginTelefone').value = document.getElementById('cadTelefone').value;
-              document.getElementById('loginSenha').focus();
-              return;
-            }
-          } catch (errDb) {
-            console.warn("Verificando localmente devido a falha de rede:", errDb);
-          }
-        }
-
-        // 2. Verificação de unicidade no banco local
-        if (clientesBase[tel]) {
-          alert(`⚠️ BLOQUEIO DE SEGURANÇA:\n\nO número de celular (${tel}) já está cadastrado em nosso sistema!\n\nNão é permitido criar múltiplos cadastros com o mesmo celular.\n\nPor favor, faça Login com sua senha na aba "Já sou Cliente" ou solicite a recuperação de senha.`);
-          if (btnSalvar) btnSalvar.disabled = false;
-          mudarAbaModal('login');
-          document.getElementById('loginTelefone').value = document.getElementById('cadTelefone').value;
-          document.getElementById('loginSenha').focus();
-          return;
-        }
-
-        const senha = document.getElementById('cadSenha').value;
-        if (!senha || senha.trim().length < 3) {
-          alert('Por favor, defina uma senha de acesso com no mínimo 3 dígitos.');
-          if (btnSalvar) btnSalvar.disabled = false;
-          return;
-        }
-
-        const enderecoObj = {
-          cep: document.getElementById('cadCep').value.trim(),
-          rua: document.getElementById('cadRua').value.trim(),
-          numero: document.getElementById('cadNumero').value.trim(),
-          complemento: document.getElementById('cadComplemento').value.trim(),
-          bairro: document.getElementById('cadBairro').value.trim(),
-          cidade: document.getElementById('cadCidade').value.trim()
-        };
-
-        const nome = document.getElementById('cadNome').value.trim();
-        let supabaseId = null;
-
-        // 3. Grava no Supabase
-        if (sbClient) {
-          try {
-            const { data: novoCli, error: errIns } = await sbClient.from('clientes').insert([{
-              celular: tel,
-              nome: nome,
-              senha_hash: senha,
-              endereco: enderecoObj
-            }]).select().single();
-
-            if (novoCli) supabaseId = novoCli.id;
-          } catch (errSave) {
-            console.warn("Aviso ao persistir cliente no Supabase:", errSave);
-          }
-        }
-
-        const novoCliente = {
-          id: supabaseId,
-          nome: nome,
-          telefone: document.getElementById('cadTelefone').value.trim(),
-          celular: tel,
-          senha: senha,
-          cep: enderecoObj.cep,
-          rua: enderecoObj.rua,
-          numero: enderecoObj.numero,
-          complemento: enderecoObj.complemento,
-          bairro: enderecoObj.bairro,
-          cidade: enderecoObj.cidade
-        };
-
-        clientesBase[tel] = novoCliente;
-        localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
-        localStorage.setItem('dona_marmita_cliente', JSON.stringify(novoCliente));
-        clienteAtivo = novoCliente;
-        if (btnSalvar) btnSalvar.disabled = false;
-        atualizarHeaderCliente();
-        fecharModalCadastro();
-        alert('Cadastro realizado com sucesso! Seu celular agora é sua chave de acesso segura.');
-        mostrarToast('Bem-vindo(a), ' + novoCliente.nome + '!');
+      if (!nome) {
+        alert("Por favor, preencha seu nome completo.");
+        return;
+      }
+      if (tel.length < 10) {
+        alert("Por favor, preencha um número de WhatsApp válido com DDD.");
+        return;
+      }
+      if (!cadCep || !cadRua) {
+        alert("Por favor, informe um CEP válido para preencher seu logradouro.");
+        return;
+      }
+      if (!cadNumero) {
+        alert("Por favor, preencha o número do seu endereço.");
         return;
       }
 
-      // MODO EDIÇÃO DE PERFIL / ENDEREÇO
-      if (modoModalAtual === 'perfil' && clienteAtivo) {
-        clienteAtivo.nome = document.getElementById('cadNome').value.trim();
-        clienteAtivo.cep = document.getElementById('cadCep').value.trim();
-        clienteAtivo.rua = document.getElementById('cadRua').value.trim();
-        clienteAtivo.numero = document.getElementById('cadNumero').value.trim();
-        clienteAtivo.complemento = document.getElementById('cadComplemento').value.trim();
-        clienteAtivo.bairro = document.getElementById('cadBairro').value.trim();
-        clienteAtivo.cidade = document.getElementById('cadCidade').value.trim();
+      clienteAtivo = {
+        nome: nome,
+        telefone: document.getElementById('cadTelefone').value.trim(),
+        celular: tel,
+        cep: cadCep,
+        rua: cadRua,
+        numero: cadNumero,
+        complemento: cadComplemento,
+        bairro: cadBairro,
+        cidade: cadCidade
+      };
 
-        if (sbClient) {
-          try {
-            await sbClient.from('clientes').update({
-              nome: clienteAtivo.nome,
-              endereco: {
-                cep: clienteAtivo.cep,
-                rua: clienteAtivo.rua,
-                numero: clienteAtivo.numero,
-                complemento: clienteAtivo.complemento,
-                bairro: clienteAtivo.bairro,
-                cidade: clienteAtivo.cidade
-              }
-            }).eq('celular', tel);
-          } catch (e) {}
-        }
-
-        clientesBase[tel] = clienteAtivo;
-        localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
-        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
-        atualizarHeaderCliente();
-        fecharModalCadastro();
-        mostrarToast('Endereço de entrega atualizado com sucesso!');
-        return;
-      }
-    }
-
-    // LOGIN DO CLIENTE (SUPABASE + LOCALSTORAGE)
-    async function realizarLogin(e) {
-      e.preventDefault();
-      const tel = document.getElementById('loginTelefone').value.replace(/\D/g, '');
-      const senha = document.getElementById('loginSenha').value;
-      const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
-
-      // 1. Tenta autenticar no Supabase
-      if (sbClient) {
-        try {
-          const { data: cli, error } = await sbClient.from('clientes').select('*').eq('celular', tel).maybeSingle();
-          if (cli) {
-            if (cli.senha_hash && cli.senha_hash !== senha) {
-              alert('⚠️ Senha incorreta!\n\nVerifique sua senha ou solicite a recuperação via WhatsApp.');
-              return;
-            }
-            const end = cli.endereco || {};
-            clienteAtivo = {
-              id: cli.id,
-              nome: cli.nome,
-              telefone: cli.celular,
-              celular: cli.celular,
-              senha: cli.senha_hash,
-              cep: end.cep || '',
-              rua: end.rua || '',
-              numero: end.numero || '',
-              complemento: end.complemento || '',
-              bairro: end.bairro || '',
-              cidade: end.cidade || 'São José dos Campos/SP'
-            };
-            clientesBase[tel] = clienteAtivo;
-            localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
-            localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
-            atualizarHeaderCliente();
-            fecharModalCadastro();
-            mostrarToast('Bem-vindo de volta, ' + clienteAtivo.nome + '!');
-            return;
-          }
-        } catch (errLogin) {
-          console.warn("Falha ao checar login no Supabase, tentando base local:", errLogin);
-        }
-      }
-
-      // 2. Fallback base local
-      if (!clientesBase[tel]) {
-        alert('⚠️ Este número de celular não possui cadastro!\n\nPor favor, cadastre-se na aba "Novo Cadastro".');
-        mudarAbaModal('cadastro');
-        document.getElementById('cadTelefone').value = document.getElementById('loginTelefone').value;
-        return;
-      }
-
-      if (clientesBase[tel].senha !== senha) {
-        alert('⚠️ Senha incorreta!\n\nVerifique sua senha ou clique em "Esqueceu a senha?" para recuperá-la via WhatsApp.');
-        return;
-      }
-
-      clienteAtivo = clientesBase[tel];
+      // Persiste no localStorage do navegador do cliente (sem senhas)
       localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
       atualizarHeaderCliente();
       fecharModalCadastro();
-      mostrarToast('Bem-vindo de volta, ' + clienteAtivo.nome + '!');
+      mostrarToast('✓ Dados de entrega salvos com sucesso!');
+      recalcularFreteSacola();
     }
 
-    // RECUPERAÇÃO DE SENHA POR TOKEN DE 4 DÍGITOS
-    let tokenGerado = null;
-    function enviarRecuperacao(e) {
-      e.preventDefault();
-      const tel = document.getElementById('recTelefone').value.replace(/\D/g, '');
-      const clientesBase = JSON.parse(localStorage.getItem('dona_marmita_base_clientes') || '{}');
-      
-      tokenGerado = Math.floor(1000 + Math.random() * 9000).toString();
-      const msg = `Olá Dona Marmita! Solicitei recuperação de senha do meu cadastro (${tel}). Meu código de recuperação é: *#${tokenGerado}*`;
-      window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
-
-      const boxRec = document.getElementById('boxNovaSenhaRec');
-      boxRec.classList.remove('hidden');
-      boxRec.innerHTML = `
-        <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 p-2.5 rounded-xl text-[11px] font-semibold mb-2">
-          Código de 4 dígitos enviado ao seu WhatsApp! Digite o código e a nova senha:
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-stone-700 mb-1">Código de 4 Dígitos *</label>
-          <input type="text" id="recTokenInput" required placeholder="Digite o código" maxlength="4"
-                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold text-center tracking-widest focus:outline-hidden focus:border-orange-500 transition mb-2" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-stone-700 mb-1">Nova Senha de Acesso *</label>
-          <input type="password" id="recNovaSenha" required placeholder="Digite sua nova senha"
-                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-orange-500 transition" />
-        </div>
-      `;
-
-      document.getElementById('btnAcaoRecuperar').innerHTML = '<span>Validar Código & Salvar Senha</span>';
-      document.getElementById('formRecuperarSenha').onsubmit = async (ev) => {
-        ev.preventDefault();
-        const digitado = document.getElementById('recTokenInput').value.trim();
-        const novaSenha = document.getElementById('recNovaSenha').value;
-
-        if (digitado !== tokenGerado) {
-          alert('Código de verificação incorreto! Digite os 4 números enviados para o seu WhatsApp.');
-          return;
-        }
-
-        // Atualiza no Supabase
-        if (sbClient) {
-          try {
-            await sbClient.from('clientes').update({ senha_hash: novaSenha }).eq('celular', tel);
-          } catch(e){}
-        }
-
-        if (clientesBase[tel]) {
-          clientesBase[tel].senha = novaSenha;
-          localStorage.setItem('dona_marmita_base_clientes', JSON.stringify(clientesBase));
-          localStorage.setItem('dona_marmita_cliente', JSON.stringify(clientesBase[tel]));
-          clienteAtivo = clientesBase[tel];
-          atualizarHeaderCliente();
-        }
-        alert('Senha redefinida com sucesso! Você já está autenticado.');
-        fecharModalCadastro();
-      };
-    }
-
-    // ==============================================================
     // RENDERIZAÇÃO DO CARDÁPIO DIÁRIO
     // ==============================================================
     function renderBotoesDias() {
@@ -2650,6 +2795,11 @@
     // Inicialização e Monitoramento Supabase Realtime
     atualizarBotaoModoTesteUI();
     testarConectividadeSupabase();
+    // Monitora alterações na forma de pagamento para abrir campo de troco
+    document.querySelectorAll('input[name="formaPagto"]').forEach(radio => {
+      radio.addEventListener('change', verificarExibicaoTroco);
+    });
+    verificarExibicaoTroco();
     carregarGuarnicoesSupabase();
     atualizarBannerAtendimentoUI();
     setInterval(atualizarBannerAtendimentoUI, 30000);
