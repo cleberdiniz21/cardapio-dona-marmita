@@ -1350,12 +1350,12 @@
         return;
       }
 
-      const obs = document.getElementById('obsMarmitaCustom').value.trim();
+      const obs = document.getElementById('obsMarmitaCustom')?.value?.trim() || '';
       const { nome, chavePdOuOp, precoMini, precoNormal, imagem } = marmitaCustomEmEdicao;
       const guarnicoesCopia = [...guarnicoesSelecionadas];
 
-      adicionarMarmitaSacola(nome, chavePdOuOp, precoMini, precoNormal, imagem, guarnicoesCopia, obs);
       fecharModalCustomMarmita();
+      adicionarMarmitaSacola(nome, chavePdOuOp, precoMini, precoNormal, imagem, guarnicoesCopia, obs);
     }
 
     // ==============================================================
@@ -1405,9 +1405,15 @@
       mostrarToast(`${nome} adicionado à sacola!`);
     }
 
-    function alterarQtdSacola(itemId, delta) {
-      const idx = sacola.findIndex(i => i.id === itemId);
-      if (idx !== -1) {
+    function alterarQtdSacola(itemIdOuIdx, delta) {
+      let idx = -1;
+      if (typeof itemIdOuIdx === 'number') {
+        idx = itemIdOuIdx;
+      } else {
+        idx = sacola.findIndex(i => i.id === itemIdOuIdx);
+      }
+
+      if (idx >= 0 && idx < sacola.length) {
         sacola[idx].qtd += delta;
         if (sacola[idx].qtd <= 0) {
           sacola.splice(idx, 1);
@@ -1427,12 +1433,12 @@
       const totalValor = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
 
       if (totalQtd > 0) {
-        barra.classList.remove('hidden');
-        badgeQtd.innerText = totalQtd;
-        totalEl.innerText = `R$ ${totalValor.toFixed(2).replace('.', ',')}`;
-        totalBtn.innerText = `(R$ ${totalValor.toFixed(2).replace('.', ',')})`;
+        if (barra) barra.classList.remove('hidden');
+        if (badgeQtd) badgeQtd.innerText = totalQtd;
+        if (totalEl) totalEl.innerText = `R$ ${totalValor.toFixed(2).replace('.', ',')}`;
+        if (totalBtn) totalBtn.innerText = `(R$ ${totalValor.toFixed(2).replace('.', ',')})`;
       } else {
-        barra.classList.add('hidden');
+        if (barra) barra.classList.add('hidden');
         fecharModalSacola();
       }
     }
@@ -1498,7 +1504,7 @@
         return;
       }
 
-      container.innerHTML = sacola.map(item => {
+      container.innerHTML = sacola.map((item, idx) => {
         const guarnicoesStr = (item.guarnicoes && item.guarnicoes.length > 0)
           ? `<p class="text-[10px] text-stone-500 font-medium leading-tight mt-0.5 truncate">🥗 ${item.guarnicoes.join(', ')}</p>`
           : '';
@@ -1520,11 +1526,11 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0 bg-white border border-stone-200 rounded-xl px-2 py-1">
-            <button onclick="alterarQtdSacola('${item.id}', -1)" class="w-5 h-5 flex items-center justify-center font-black text-stone-600 hover:text-orange-600 text-xs">
+            <button type="button" onclick="alterarQtdSacola(${idx}, -1)" class="w-6 h-6 flex items-center justify-center font-black text-stone-600 hover:text-orange-600 hover:bg-stone-100 rounded-lg text-sm active:scale-90 transition cursor-pointer select-none">
               -
             </button>
-            <span class="text-xs font-extrabold text-stone-900 w-4 text-center">${item.qtd}</span>
-            <button onclick="alterarQtdSacola('${item.id}', 1)" class="w-5 h-5 flex items-center justify-center font-black text-stone-600 hover:text-orange-600 text-xs">
+            <span class="text-xs font-extrabold text-stone-900 w-5 text-center select-none">${item.qtd}</span>
+            <button type="button" onclick="alterarQtdSacola(${idx}, 1)" class="w-6 h-6 flex items-center justify-center font-black text-stone-600 hover:text-orange-600 hover:bg-stone-100 rounded-lg text-sm active:scale-90 transition cursor-pointer select-none">
               +
             </button>
           </div>
