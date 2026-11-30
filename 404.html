@@ -2294,8 +2294,20 @@
               if (checagemFrete.codigo_erro === 'FORA_AREA_ENTREGA') {
                 status.innerText = '❌ Fora da área de entrega (> 15 km)';
                 status.className = 'text-[10px] font-bold text-rose-600';
-                alert("📍 ATENÇÃO: O CEP informado está além do raio máximo de 15 km atendido pelo nosso restaurante!\n\nPara este endereço não realizamos entregas. Você pode continuar o pedido selecionando a opção 'RETIRADA NO LOCAL'.");
                 input.dataset.foraArea = "true";
+
+                // Bloqueia e desativa totalmente o botão de salvar cadastro
+                const btnSalvar = document.getElementById('btnSalvarCadastro');
+                const textoBtn = document.getElementById('textoBtnSalvar');
+                if (btnSalvar) {
+                  btnSalvar.disabled = true;
+                  btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                }
+                if (textoBtn) {
+                  textoBtn.innerText = "Bloqueado: Fora da Área (> 15 km)";
+                }
+
+                alert("📍 BLOQUEADO: O CEP informado está além do raio máximo de 15 km atendido pelo nosso restaurante!\n\nO botão de salvar endereço para entrega foi bloqueado.");
               } else {
                 status.innerText = '⚠️ Não foi possível validar a entrega deste CEP';
                 status.className = 'text-[10px] font-bold text-amber-600';
@@ -2306,12 +2318,34 @@
               const km = (checagemFrete.distancia_metros / 1000).toFixed(1).replace('.', ',');
               status.innerText = `✓ Endereço elegível (${km} km - Frete R$ ${checagemFrete.frete_reais.toFixed(2)})`;
               status.className = 'text-[10px] font-bold text-emerald-600';
+
+              // Libera o botão de salvar cadastro
+              const btnSalvar = document.getElementById('btnSalvarCadastro');
+              const textoBtn = document.getElementById('textoBtnSalvar');
+              if (btnSalvar) {
+                btnSalvar.disabled = false;
+                btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+              }
+              if (textoBtn) {
+                textoBtn.innerText = "Salvar Dados de Entrega";
+              }
+
               if (cadNumero) cadNumero.focus();
             } else {
               loading.classList.add('hidden');
               input.dataset.foraArea = "false";
               status.innerText = '✓ Endereço localizado via CEP';
               status.className = 'text-[10px] font-bold text-emerald-600';
+
+              const btnSalvar = document.getElementById('btnSalvarCadastro');
+              const textoBtn = document.getElementById('textoBtnSalvar');
+              if (btnSalvar) {
+                btnSalvar.disabled = false;
+                btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+              }
+              if (textoBtn) {
+                textoBtn.innerText = "Salvar Dados de Entrega";
+              }
             }
           } else {
             loading.classList.add('hidden');
@@ -2611,12 +2645,15 @@
 
       if (validacaoRaio && !validacaoRaio.sucesso) {
         if (validacaoRaio.codigo_erro === 'FORA_AREA_ENTREGA') {
-          alert("📍 CADASTRO BLOQUEADO PARA ENTREGA:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nVocê não poderá selecionar entrega para este local, mas pode salvar seu cadastro para pedidos com RETIRADA NO BALCÃO!");
-          
-          const desejaRetirada = confirm("Deseja salvar este endereço mesmo assim para utilizar na modalidade RETIRADA NO BALCÃO?");
-          if (!desejaRetirada) {
-            return;
+          if (btnSalvar) {
+            btnSalvar.disabled = true;
+            btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
           }
+          if (textoBtn) {
+            textoBtn.innerText = "Bloqueado: Fora da Área (> 15 km)";
+          }
+          alert("📍 CADASTRO TOTALMENTE BLOQUEADO:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nO botão de salvar foi bloqueado e este endereço não pode ser cadastrado para entrega.");
+          return;
         } else {
           alert("⚠️ Não foi possível validar a localização deste endereço: " + (validacaoRaio.mensagem || "Erro na cotação."));
           return;
