@@ -2093,72 +2093,48 @@
     }
 
     // ==============================================================
-    // GESTÃO DE CLIENTE, TRAVA DE CELULAR ÚNICO & AUTENTICAÇÃO
+    // GESTÃO DE CLIENTE & DADOS DE ENTREGA (SEM SENHAS LEGADAS)
     // ==============================================================
-    let modoModalAtual = 'cadastro'; // 'cadastro', 'login', 'recuperar', 'perfil'
+    let modoModalAtual = 'cadastro'; // 'cadastro', 'perfil'
 
     function mudarAbaModal(aba) {
       modoModalAtual = aba;
       const abaCad = document.getElementById('abaCadastro');
-      const abaLog = document.getElementById('abaLogin');
-      const abaRec = document.getElementById('abaRecuperar');
-      const btnTabCad = document.getElementById('tabBtnCadastro');
-      const btnTabLog = document.getElementById('tabBtnLogin');
-      const seletorAbas = document.getElementById('abasSeletorModal');
-
-      abaCad.classList.add('hidden');
-      abaLog.classList.add('hidden');
-      abaRec.classList.add('hidden');
-
-      if (aba === 'cadastro') {
+      if (abaCad) {
         abaCad.classList.remove('hidden');
-        seletorAbas.classList.remove('hidden');
-        btnTabCad.className = "flex-1 py-1.5 rounded-xl bg-white text-orange-600 shadow-xs transition";
-        btnTabLog.className = "flex-1 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 transition";
-        document.getElementById('tituloAbaCadastro').innerText = "Criar Cadastro Único";
-        document.getElementById('subtituloAbaCadastro').innerText = "Cada número de celular pode ter apenas 1 cadastro.";
-        document.getElementById('textoBtnSalvar').innerText = "Cadastrar & Salvar Endereço";
-        document.getElementById('campoSenhaContainer').classList.remove('hidden');
-        document.getElementById('cadSenha').required = true;
-        document.getElementById('cadTelefone').removeAttribute('readonly');
-        document.getElementById('badgeTravaTel').innerText = "1 conta por celular";
-      } else if (aba === 'perfil') {
-        abaCad.classList.remove('hidden');
-        seletorAbas.classList.add('hidden');
-        document.getElementById('tituloAbaCadastro').innerText = "Meus Dados de Entrega";
-        document.getElementById('subtituloAbaCadastro').innerText = "Atualize seu endereço para receber o almoço certinho.";
-        document.getElementById('textoBtnSalvar').innerText = "Atualizar Endereço";
-        document.getElementById('campoSenhaContainer').classList.add('hidden');
-        document.getElementById('cadSenha').required = false;
-        document.getElementById('cadTelefone').setAttribute('readonly', 'true');
-        document.getElementById('badgeTravaTel').innerText = "Celular vinculado";
-      } else if (aba === 'login') {
-        abaLog.classList.remove('hidden');
-        seletorAbas.classList.remove('hidden');
-        btnTabLog.className = "flex-1 py-1.5 rounded-xl bg-white text-orange-600 shadow-xs transition";
-        btnTabCad.className = "flex-1 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 transition";
-      } else if (aba === 'recuperar') {
-        abaRec.classList.remove('hidden');
-        seletorAbas.classList.add('hidden');
+      }
+
+      const tituloEl = document.getElementById('tituloAbaCadastro');
+      const subtituloEl = document.getElementById('subtituloAbaCadastro');
+      const textoBtnEl = document.getElementById('textoBtnSalvar');
+      const telInput = document.getElementById('cadTelefone');
+
+      if (aba === 'perfil' && clienteAtivo) {
+        if (tituloEl) tituloEl.innerText = "Meus Dados de Entrega";
+        if (subtituloEl) subtituloEl.innerText = "Atualize seu endereço para receber o almoço certinho.";
+        if (textoBtnEl) textoBtnEl.innerText = "Atualizar Endereço";
+      } else {
+        if (tituloEl) tituloEl.innerText = "Seus Dados de Entrega";
+        if (subtituloEl) subtituloEl.innerText = "Informe seus dados para entrega rápida ou retirada.";
+        if (textoBtnEl) textoBtnEl.innerText = "Salvar Dados de Entrega";
       }
     }
 
     function abrirModalAuth(modo = 'cadastro') {
       const modal = document.getElementById('modalCadastro');
+      if (!modal) return;
       modal.classList.remove('hidden');
 
       if (modo === 'perfil' && clienteAtivo) {
         mudarAbaModal('perfil');
-        document.getElementById('cadNome').value = clienteAtivo.nome || '';
-        document.getElementById('cadTelefone').value = clienteAtivo.telefone || '';
-        document.getElementById('cadCep').value = clienteAtivo.cep || '';
-        document.getElementById('cadRua').value = clienteAtivo.rua || '';
-        document.getElementById('cadNumero').value = clienteAtivo.numero || '';
-        document.getElementById('cadComplemento').value = clienteAtivo.complemento || '';
-        document.getElementById('cadBairro').value = clienteAtivo.bairro || '';
-        document.getElementById('cadCidade').value = clienteAtivo.cidade || 'São José dos Campos/SP';
-      } else if (modo === 'login') {
-        mudarAbaModal('login');
+        if (document.getElementById('cadNome')) document.getElementById('cadNome').value = clienteAtivo.nome || '';
+        if (document.getElementById('cadTelefone')) document.getElementById('cadTelefone').value = clienteAtivo.telefone || '';
+        if (document.getElementById('cadCep')) document.getElementById('cadCep').value = clienteAtivo.cep || '';
+        if (document.getElementById('cadRua')) document.getElementById('cadRua').value = clienteAtivo.rua || '';
+        if (document.getElementById('cadNumero')) document.getElementById('cadNumero').value = clienteAtivo.numero || '';
+        if (document.getElementById('cadComplemento')) document.getElementById('cadComplemento').value = clienteAtivo.complemento || '';
+        if (document.getElementById('cadBairro')) document.getElementById('cadBairro').value = clienteAtivo.bairro || '';
+        if (document.getElementById('cadCidade')) document.getElementById('cadCidade').value = clienteAtivo.cidade || 'São José dos Campos/SP';
       } else {
         mudarAbaModal('cadastro');
       }
