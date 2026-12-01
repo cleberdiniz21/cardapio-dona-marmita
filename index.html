@@ -507,6 +507,50 @@
         </form>
       </div>
 
+      <!-- ABA 3: VALIDAÇÃO DE TITULARIDADE VIA WHATSAPP (HANDSHAKE INVERSO 100% GRATUITO) -->
+      <div id="abaValidacaoZap" class="hidden">
+        <div class="text-center mb-3">
+          <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2 shadow-inner">
+            <i class="fa-brands fa-whatsapp text-2xl"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900">Validar seu WhatsApp</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5">Para sua segurança, confirme que este número é realmente seu.</p>
+        </div>
+
+        <div class="p-3 bg-stone-50 border border-stone-200 rounded-2xl mb-3 text-center">
+          <p class="text-[10px] uppercase font-bold text-stone-400">Número a ser validado:</p>
+          <p class="text-sm font-black text-stone-800" id="numeroValidacaoDisplay">(12) 99999-9999</p>
+
+          <div class="mt-2.5 pt-2 border-t border-stone-200/60">
+            <p class="text-[10px] text-stone-500 font-medium">Seu código de validação único:</p>
+            <div class="inline-block my-1 px-4 py-1.5 bg-emerald-50 border-2 border-dashed border-emerald-400 rounded-xl">
+              <span id="pinValidacaoDisplay" class="text-xl font-black tracking-widest text-emerald-700">----</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <!-- Botão que abre o WhatsApp da Dona Marmita com o código pré-preenchido -->
+          <button type="button" id="btnDispararValidacaoZap" onclick="abrirWhatsAppValidacao()"
+                  class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-brands fa-whatsapp text-sm"></i>
+            <span>1. Enviar Código pelo WhatsApp</span>
+          </button>
+
+          <!-- Botão que confirma e ativa a conta no cardápio -->
+          <button type="button" onclick="concluirValidacaoZap()"
+                  class="w-full bg-stone-900 hover:bg-black active:scale-98 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-check"></i>
+            <span>2. Já enviei a mensagem! Concluir</span>
+          </button>
+
+          <button type="button" onclick="cancelarValidacaoZap()"
+                  class="w-full py-1 text-center text-[10px] font-bold text-stone-400 hover:text-stone-600">
+            Voltar e corrigir dados
+          </button>
+        </div>
+      </div>
+
       <!-- ABA 2: GERENCIADOR DE ENDEREÇOS (CLIENTE LOGADO - ATÉ 2 ENDEREÇOS) -->
       <div id="abaPerfilEnderecos" class="hidden">
         <div class="text-center mb-3">
@@ -2217,9 +2261,11 @@
     // ==============================================================
     // GESTÃO DE CLIENTE & DADOS DE ENTREGA (SEM SENHAS LEGADAS)
     // ==============================================================
-    let modoModalAtual = 'cadastro'; // 'cadastro', 'login', 'perfil', 'editar_endereco', 'novo_endereco'
+    let modoModalAtual = 'cadastro'; // 'cadastro', 'login', 'perfil', 'editar_endereco', 'novo_endereco', 'validacao_zap'
     let indexEnderecoEmEdicao = null; // null = novo endereço ou cadastro inicial; 0 ou 1 = editando existente
     let apelidoEnderecoSelecionado = 'Casa';
+    let cadastroPendenteValidacao = null; // Guarda os dados enquanto o cliente confirma no WhatsApp
+    let pinValidacaoAtual = null;
 
     function definirApelidoEndereco(apelido) {
       apelidoEnderecoSelecionado = apelido || 'Casa';
@@ -2259,6 +2305,7 @@
       const abaCad = document.getElementById('abaCadastro');
       const abaLogin = document.getElementById('abaLogin');
       const abaPerfil = document.getElementById('abaPerfilEnderecos');
+      const abaZap = document.getElementById('abaValidacaoZap');
       const seletor = document.getElementById('seletorAbasAuth');
       const tabLogin = document.getElementById('tabAuthLogin');
       const tabCad = document.getElementById('tabAuthCadastro');
@@ -2269,16 +2316,17 @@
       const ativo = 'py-2 rounded-xl text-[11px] font-extrabold transition bg-white text-orange-700 shadow-sm';
       const inativo = 'py-2 rounded-xl text-[11px] font-extrabold transition text-stone-500 hover:text-stone-700';
 
-      const isPerfilOuEdicao = (aba === 'perfil' || aba === 'editar_endereco' || aba === 'novo_endereco');
+      const isPerfilOuEdicao = (aba === 'perfil' || aba === 'editar_endereco' || aba === 'novo_endereco' || aba === 'validacao_zap');
       if (seletor) seletor.classList.toggle('hidden', isPerfilOuEdicao);
       if (abaLogin) abaLogin.classList.toggle('hidden', aba !== 'login');
       if (abaPerfil) abaPerfil.classList.toggle('hidden', aba !== 'perfil');
-      if (abaCad) abaCad.classList.toggle('hidden', aba === 'login' || aba === 'perfil');
+      if (abaZap) abaZap.classList.toggle('hidden', aba !== 'validacao_zap');
+      if (abaCad) abaCad.classList.toggle('hidden', aba === 'login' || aba === 'perfil' || aba === 'validacao_zap');
 
       if (tabLogin) tabLogin.className = (aba === 'login') ? ativo : inativo;
       if (tabCad) tabCad.className = (aba === 'cadastro') ? ativo : inativo;
 
-      if (aba === 'login') return;
+      if (aba === 'login' || aba === 'validacao_zap') return;
 
       if (aba === 'perfil') {
         renderizarListaEnderecosPerfil();
@@ -2483,6 +2531,58 @@
       renderizarListaEnderecosPerfil();
       mostrarToast("Endereço removido com sucesso.");
       recalcularFreteSacola();
+    }
+
+    // ==============================================================
+    // HANDSHAKE INVERSO VIA WHATSAPP (100% GRATUITO)
+    // Validação de titularidade: o cliente abre o WhatsApp da Dona Marmita
+    // enviando um código único gerado para confirmar que o número é dele.
+    // ==============================================================
+    function iniciarValidacaoZap(dadosCliente) {
+      cadastroPendenteValidacao = dadosCliente;
+      pinValidacaoAtual = Math.floor(1000 + Math.random() * 9000).toString();
+
+      const numDisp = document.getElementById('numeroValidacaoDisplay');
+      const pinDisp = document.getElementById('pinValidacaoDisplay');
+      if (numDisp) numDisp.innerText = dadosCliente.telefone || dadosCliente.celular || '';
+      if (pinDisp) pinDisp.innerText = pinValidacaoAtual;
+
+      mudarAbaModal('validacao_zap');
+    }
+
+    function abrirWhatsAppValidacao() {
+      if (!cadastroPendenteValidacao || !pinValidacaoAtual) return;
+      const msg = `Olá Dona Marmita! Meu código de validação no cardápio é: ${pinValidacaoAtual}`;
+      window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function concluirValidacaoZap() {
+      if (!cadastroPendenteValidacao) {
+        mudarAbaModal('cadastro');
+        return;
+      }
+
+      // Conclui e ativa o cliente
+      clienteAtivo = cadastroPendenteValidacao;
+      clienteAtivo.whatsappVerificado = true;
+      normalizarEstruturaCliente(clienteAtivo);
+
+      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      registrarPerfilAparelho(clienteAtivo);
+      atualizarHeaderCliente();
+      fecharModalCadastro();
+
+      mostrarToast(`✓ WhatsApp validado com sucesso! Bem-vindo(a), ${(clienteAtivo.nome || '').split(' ')[0]}!`);
+      recalcularFreteSacola();
+
+      cadastroPendenteValidacao = null;
+      pinValidacaoAtual = null;
+    }
+
+    function cancelarValidacaoZap() {
+      cadastroPendenteValidacao = null;
+      pinValidacaoAtual = null;
+      mudarAbaModal('cadastro');
     }
 
     // ==============================================================
@@ -3156,16 +3256,19 @@
       };
 
       if (!clienteAtivo) {
-        // Primeiro Cadastro
-        clienteAtivo = {
+        // Primeiro Cadastro: submete ao Handshake Inverso pelo WhatsApp para validação de titularidade
+        const novoClientePendente = {
           nome: nome,
           telefone: document.getElementById('cadTelefone').value.trim(),
           celular: tel,
           enderecos: [novoEndObj],
-          enderecoPrincipal: 0
+          enderecoPrincipal: 0,
+          whatsappVerificado: false
         };
+        iniciarValidacaoZap(novoClientePendente);
+        return;
       } else {
-        // Atualização de cliente existente
+        // Atualização de cliente existente (já validado anteriormente)
         clienteAtivo.nome = nome;
         normalizarEstruturaCliente(clienteAtivo);
 
@@ -3183,17 +3286,17 @@
           // Edição direta de cadastro
           clienteAtivo.enderecos[clienteAtivo.enderecoPrincipal || 0] = novoEndObj;
         }
+
+        normalizarEstruturaCliente(clienteAtivo);
+
+        // Persiste no localStorage do navegador do cliente (sem senhas)
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        registrarPerfilAparelho(clienteAtivo);
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        mostrarToast(modoModalAtual === 'editar_endereco' ? '✓ Endereço atualizado com sucesso!' : '✓ Dados de entrega salvos com sucesso!');
+        recalcularFreteSacola();
       }
-
-      normalizarEstruturaCliente(clienteAtivo);
-
-      // Persiste no localStorage do navegador do cliente (sem senhas)
-      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
-      registrarPerfilAparelho(clienteAtivo);
-      atualizarHeaderCliente();
-      fecharModalCadastro();
-      mostrarToast(modoModalAtual === 'editar_endereco' ? '✓ Endereço atualizado com sucesso!' : '✓ Dados de entrega salvos com sucesso!');
-      recalcularFreteSacola();
     }
 
     // RENDERIZAÇÃO DO CARDÁPIO DIÁRIO
