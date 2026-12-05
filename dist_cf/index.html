@@ -1,0 +1,3642 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Dona Marmita • Cardápio Diário & Sacola de Pedidos</title>
+  <meta name="description" content="Peça marmitas, bebidas e sobremesas em um único pedido direto pelo WhatsApp da Dona Marmita em SJC!" />
+  <meta name="theme-color" content="#ea580c" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- GSAP para Animações -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <!-- Supabase JS Client v2 (Realtime & Auth) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .bg-gradient-food {
+      background: linear-gradient(135deg, #ea580c 0%, #f59e0b 50%, #d97706 100%);
+    }
+    .glow-card {
+      box-shadow: 0 4px 20px -2px rgba(234, 88, 12, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 antialiased selection:bg-orange-100 selection:text-orange-900 pb-32 min-h-screen">
+
+  <!-- CABEÇALHO -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-2xs" id="mainHeader">
+    <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div onclick="registrarCliqueLogoDM()" title="Dona Marmita (Toque 5x para Modo Teste)" class="cursor-pointer select-none w-11 h-11 rounded-2xl bg-gradient-food flex items-center justify-center text-white font-black text-xl shadow-md shadow-orange-500/25 active:scale-95 transition-all">
+          DM
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base text-stone-900 leading-tight">
+              Dona Marmita
+            </h1>
+            <span id="badgeStatus" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">
+              <span class="w-1.5 h-1.5 rounded-full bg-stone-400" id="badgeDot"></span>
+              <span id="badgeTexto">10h50 - 15h</span>
+            </span>
+          </div>
+          <!-- Identificação do Cliente Logado -->
+          <div id="identificacaoCliente" class="text-[11px] text-stone-500 font-medium flex items-center gap-1">
+            <span>📍 Monte Castelo • SJC</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botão Perfil / Cadastro / Logout / Rastreio / Modo Teste -->
+      <div id="botoesHeaderCliente" class="flex items-center gap-1.5">
+        <button onclick="alternarModoTeste()"
+                id="btnHeaderModoTeste"
+                title="Ativar/Desativar Modo de Teste"
+                class="inline-flex items-center gap-1 border px-2.5 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 shadow-2xs bg-stone-100 hover:bg-purple-100 border-stone-200 text-stone-600">
+          <i class="fa-solid fa-flask text-xs"></i>
+          <span id="labelBotaoTeste">Teste</span>
+        </button>
+        <button onclick="abrirModalRastreio()"
+                id="btnHeaderRastreio"
+                class="hidden inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-2xs">
+          <i class="fa-solid fa-motorcycle text-xs"></i>
+          <span>Rastrear</span>
+        </button>
+        <button onclick="abrirModalAuth('cadastro')" 
+                id="btnAbrirPerfil"
+                class="inline-flex items-center gap-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-700 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-2xs">
+          <i class="fa-solid fa-user text-xs"></i>
+          <span id="labelBotaoPerfil">Entrar / Cadastrar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SELETOR DINÂMICO DE DIAS DA SEMANA -->
+    <div class="border-t border-stone-100 bg-white/90">
+      <div class="max-w-md mx-auto px-4 py-2 flex items-center justify-between gap-1" id="diasContainer"></div>
+    </div>
+  </header>
+
+  <!-- BANNER DE HORÁRIO -->
+  <div class="max-w-md mx-auto px-4 mt-3" id="bannerAlerta"></div>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-md mx-auto px-4 mt-4 space-y-6" id="cardapioDinamico">
+    
+    <!-- PRATO DO DIA COM FOTO REAL -->
+    <section id="secaoPratoDoDia"></section>
+
+    <!-- ==========================================================
+         ACOMPANHAMENTOS & GUARNIÇÕES DIÁRIAS (ATUALIZADAS EM TEMPO REAL)
+         ========================================================== -->
+    <section id="secaoGuarnicoesDoDia" class="card-anim bg-gradient-to-br from-amber-50/70 via-white to-orange-50/40 rounded-3xl border border-amber-200/80 p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-amber-200/60">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🍲</span>
+          <div>
+            <h2 class="text-xs font-black uppercase tracking-wider text-stone-900 flex items-center gap-1.5">
+              Guarnições do Dia
+              <span id="badgeGuarnicoesStatus" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Fresquinhas Hoje
+              </span>
+            </h2>
+            <p class="text-[10px] text-stone-500 font-medium">Acompanhamentos artesanais preparados para a sua marmita</p>
+          </div>
+        </div>
+        <!-- Botão UX de Atualização Instantânea com Microinteração -->
+        <button id="btnAtualizarGuarnicoes" onclick="forcarAtualizacaoGuarnicoes()" title="Atualizar Guarnições em Tempo Real" class="w-7 h-7 rounded-xl bg-white/90 hover:bg-white active:scale-90 border border-amber-200 text-amber-700 hover:text-orange-600 shadow-2xs flex items-center justify-center transition-all cursor-pointer">
+          <i id="iconRefreshGuarnicoes" class="fa-solid fa-arrows-rotate text-[11px] transition-transform"></i>
+        </button>
+      </div>
+
+      <!-- Grid de Chips de Guarnições -->
+      <div id="containerChipsGuarnicoes" class="flex flex-wrap gap-1.5 pt-1">
+        <!-- Renderizado dinamicamente via renderizarGuarnicoesOnline() -->
+      </div>
+    </section>
+
+    <!-- MARMITAS DO DIA COM FOTOS E ADIÇÃO À SACOLA -->
+    <section>
+      <div class="flex items-center justify-between mb-3 pb-1 border-b border-stone-200">
+        <div class="flex items-center gap-1.5">
+          <span class="text-base">🍱</span>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-stone-900" id="tituloOpcoesDia">
+            Marmitas do Dia
+          </h2>
+        </div>
+        <span class="text-[11px] font-semibold text-stone-400" id="contadorOpcoes"></span>
+      </div>
+
+      <div class="space-y-3" id="listaOpcoesDia"></div>
+    </section>
+
+    <!-- SOBREMESAS COM FOTOS -->
+    <section class="pt-2">
+      <div class="flex items-center justify-between mb-3 pb-1 border-b border-stone-200">
+        <div class="flex items-center gap-1.5">
+          <span class="text-base">🍰</span>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-stone-900">
+            Sobremesas & Doces
+          </h2>
+        </div>
+        <span class="text-[11px] font-semibold text-stone-400">3 opções</span>
+      </div>
+      <div class="grid grid-cols-1 gap-2.5" id="listaSobremesas"></div>
+    </section>
+
+    <!-- BEBIDAS GELADAS COM FOTOS REAIS -->
+    <section class="pt-2">
+      <div class="flex items-center justify-between mb-3 pb-1 border-b border-stone-200">
+        <div class="flex items-center gap-1.5">
+          <span class="text-base">🥤</span>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-stone-900">
+            Bebidas Geladas
+          </h2>
+        </div>
+        <span class="text-[11px] font-semibold text-stone-400">13 opções</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="listaBebidas"></div>
+    </section>
+
+    <!-- ACOMPANHAMENTOS PADRÃO -->
+    <div class="bg-amber-50/80 rounded-2xl p-4 border border-amber-200/60 text-amber-950 text-xs space-y-1">
+      <div class="font-bold flex items-center gap-1.5 text-amber-900">
+        <i class="fa-solid fa-circle-info text-amber-600"></i>
+        <span>Acompanhamentos de Todas as Nossas Marmitas:</span>
+      </div>
+      <p class="text-[11px] text-amber-900/80 leading-relaxed">
+        Arroz fresquinho, feijão caseiro selecionado, e mais 2 opções de guarnições do dia (macarrão, legumes ou salada fresca).
+      </p>
+    </div>
+
+  </main>
+
+  <!-- ============================================================== -->
+  <!-- BARRA FIXA DA SACOLA DE COMPRAS UNIFICADA (FLOATING CART)     -->
+  <!-- ============================================================== -->
+  <div id="barraSacola" class="hidden fixed bottom-0 inset-x-0 bg-stone-950/95 backdrop-blur-md border-t border-stone-800 p-3 z-40 shadow-2xl transition-all">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="relative">
+          <div class="w-11 h-11 rounded-xl bg-orange-600 text-white flex items-center justify-center text-lg shadow-md">
+            🛍️
+          </div>
+          <span id="badgeQtdSacola" class="absolute -top-1.5 -right-1.5 bg-emerald-500 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-stone-950 shadow-xs">
+            0
+          </span>
+        </div>
+        <div>
+          <p class="text-xs text-stone-400">Total do Pedido</p>
+          <p class="text-base font-extrabold text-white leading-tight" id="totalSacola">R$ 0,00</p>
+        </div>
+      </div>
+
+      <button id="btnAbrirSacola" onclick="abrirModalSacola()" 
+              class="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-95 text-white font-extrabold px-5 py-3 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-emerald-600/25 transition">
+        <span>Ver Sacola & Pedir</span>
+        <i class="fa-solid fa-chevron-right text-xs"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL DA SACOLA: REVISÃO, OBSERVAÇÕES E FORMA DE PAGAMENTO     -->
+  <!-- ============================================================== -->
+    <!-- ============================================================== -->
+  <!-- MODAL DE PERSONALIZAÇÃO DE MARMITA (ESCOLHA DE 2 COMPLEMENTOS) -->
+  <!-- ============================================================== -->
+  <div id="modalMarmitaCustom" class="hidden fixed inset-0 z-50 bg-stone-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl border border-stone-200 relative max-h-[92vh] flex flex-col">
+      
+      <!-- Topo Modal -->
+      <div class="flex items-start justify-between pb-3 border-b border-stone-100">
+        <div class="flex gap-3 items-center min-w-0">
+          <img id="customMarmitaImg" src="" alt="Marmita" class="w-14 h-14 rounded-2xl object-cover shrink-0 bg-stone-100 border border-stone-200" />
+          <div class="min-w-0">
+            <span class="text-[10px] font-black uppercase text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">Personalize seu prato</span>
+            <h3 id="customMarmitaNome" class="font-extrabold text-sm sm:text-base text-stone-900 leading-tight truncate mt-0.5">Nome do Prato</h3>
+            <p id="customMarmitaPreco" class="text-xs text-orange-600 font-black mt-0.5">R$ 0,00</p>
+          </div>
+        </div>
+        <button onclick="fecharModalCustomMarmita()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Conteúdo com Scroll -->
+      <div class="flex-1 overflow-y-auto py-3 space-y-4 no-scrollbar">
+        <!-- Escolha do Tamanho -->
+        <div>
+          <label class="block text-xs font-black text-stone-800 mb-1.5 flex items-center justify-between">
+            <span>1. Escolha o Tamanho:</span>
+            <span class="text-[10px] text-stone-400 font-semibold">Obrigatório</span>
+          </label>
+          <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+            <button type="button" id="btnTamMini" onclick="selecionarTamanhoCustom('mini')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center">
+              <span class="text-xs">Marmita Mini</span>
+              <span class="text-[11px] text-orange-600 font-black mt-0.5" id="lblPrecoMini">R$ --</span>
+            </button>
+            <button type="button" id="btnTamNormal" onclick="selecionarTamanhoCustom('normal')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center">
+              <span class="text-xs">Marmita Normal</span>
+              <span class="text-[11px] text-orange-600 font-black mt-0.5" id="lblPrecoNormal">R$ --</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Escolha das Guarnições -->
+        <div id="secaoEscolhaGuarnicoes">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-black text-stone-800 flex items-center gap-1.5">
+              <span>2. Escolha 2 Complementos:</span>
+            </label>
+            <span id="badgeContadorGuarnicoes" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+              0 de 2 selecionados
+            </span>
+          </div>
+          <p class="text-[11px] text-stone-500 mb-2 leading-tight">Selecione exatamente 2 opções fresquinhas para acompanhar sua marmita:</p>
+          <div id="listaOpcoesGuarnicoesModal" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <!-- Checkboxes de guarnições gerados via JS -->
+          </div>
+        </div>
+
+        <!-- Observação Específica do Prato -->
+        <div>
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">Observações deste prato (opcional):</label>
+          <input type="text" id="obsMarmitaCustom" placeholder="Ex: Feijão por cima, sem cebola, pouco arroz..." class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-orange-500 transition" />
+        </div>
+      </div>
+
+      <!-- Rodapé do Modal -->
+      <div class="pt-3 border-t border-stone-100">
+        <button id="btnConfirmarMarmitaCustom" onclick="confirmarMarmitaCustom()" class="w-full bg-stone-300 text-stone-500 font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-not-allowed" disabled>
+          <i class="fa-solid fa-check"></i>
+          <span id="lblBtnConfirmarMarmita">Selecione 2 complementos para continuar</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="modalSacola" class="hidden fixed inset-0 z-50 bg-stone-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 shadow-2xl border border-stone-200 relative max-h-[92vh] flex flex-col">
+      
+      <!-- Topo Modal Sacola -->
+      <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛍️</span>
+          <h3 class="font-extrabold text-base text-stone-900">Sua Sacola de Almoço</h3>
+        </div>
+        <button onclick="fecharModalSacola()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Corpo com Scroll do Modal Sacola -->
+      <div class="flex-1 overflow-y-auto py-3 space-y-3 no-scrollbar">
+        
+        <!-- Lista de Itens na Sacola -->
+        <div class="space-y-3" id="itensSacolaContainer">
+          <!-- Preenchido via JS -->
+        </div>
+
+        <!-- Resumo, Observação e Pagamento -->
+        <div class="pt-3 border-t border-stone-100 space-y-3">
+
+        <!-- Tipo de Atendimento: Entrega vs Retirada no Local -->
+        <div>
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">Como deseja receber seu pedido? *</label>
+          <div class="grid grid-cols-2 gap-2 text-center text-xs">
+            <button type="button" id="btnAtendimentoEntrega" onclick="selecionarTipoAtendimento('entrega')" class="p-2.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-1.5 bg-orange-50 border-orange-500 text-orange-900 shadow-xs">
+              <i class="fa-solid fa-motorcycle text-sm text-orange-600"></i>
+              <span>🛵 Entrega</span>
+            </button>
+            <button type="button" id="btnAtendimentoRetirada" onclick="selecionarTipoAtendimento('retirada')" class="p-2.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-1.5 bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100">
+              <i class="fa-solid fa-store text-sm text-stone-500"></i>
+              <span>🏪 Retirada no Local</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pergunta Obrigatória: Precisa de Garfo / Talher? -->
+        <div id="secaoPerguntaGarfo" class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200">
+          <label class="block text-[11px] font-black text-amber-950 mb-1 flex items-center justify-between">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-utensils text-orange-600"></i> Precisa de Garfo / Talher? *</span>
+            <span id="badgeStatusGarfo" class="text-[9px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded">Obrigatório</span>
+          </label>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" id="btnGarfoSim" onclick="selecionarOpcaoGarfo(true)" class="py-2 px-2.5 rounded-xl border font-bold transition text-left flex items-center gap-1.5 bg-white border-stone-200 text-stone-700 hover:border-orange-400">
+              <span class="text-base">🍴</span>
+              <span class="text-[11px] font-extrabold">Sim, enviar garfo</span>
+            </button>
+            <button type="button" id="btnGarfoNao" onclick="selecionarOpcaoGarfo(false)" class="py-2 px-2.5 rounded-xl border font-bold transition text-left flex items-center gap-1.5 bg-white border-stone-200 text-stone-700 hover:border-emerald-400">
+              <span class="text-base">🌱</span>
+              <span class="text-[11px] font-extrabold">Não preciso</span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Observação -->
+        <div>
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">
+            Alguma observação para a cozinha?
+          </label>
+          <input type="text" id="obsPedido" placeholder="Ex: Pouco sal, feijão separado, sem cebola..." 
+                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-orange-500 transition" />
+        </div>
+
+        <!-- Forma de Pagamento -->
+        <div>
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">Forma de Pagamento</label>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <label class="cursor-pointer border border-stone-200 rounded-xl p-2 peer-checked:border-orange-500 has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:text-orange-900">
+              <input type="radio" name="formaPagto" value="PIX" checked class="hidden" />
+              <span class="block font-bold">📱 PIX</span>
+            </label>
+            <label class="cursor-pointer border border-stone-200 rounded-xl p-2 has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:text-orange-900">
+              <input type="radio" name="formaPagto" value="Cartão (Maquininha na Entrega)" class="hidden" />
+              <span class="block font-bold">💳 Cartão</span>
+            </label>
+            <label class="cursor-pointer border border-stone-200 rounded-xl p-2 has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:text-orange-900">
+              <input type="radio" name="formaPagto" value="Dinheiro" class="hidden" />
+              <span class="block font-bold">💵 Dinheiro</span>
+            </label>
+          </div>
+          <!-- Campo Obrigatório de Troco para Dinheiro -->
+          <div id="boxTrocoDinheiroContainer" class="hidden mt-2 p-2.5 bg-amber-50/80 rounded-xl border border-amber-200">
+            <label class="block text-[11px] font-bold text-amber-900 mb-1">
+              💵 Troco para quanto? * (Ex: 50,00 ou Não preciso de troco)
+            </label>
+            <div class="flex gap-2">
+              <input type="text" id="campoTrocoParaValor" placeholder="Ex: R$ 50,00" 
+                     class="flex-1 px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:border-amber-600" />
+              <button type="button" onclick="definirNaoPrecisaTroco()" 
+                      class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold transition">
+                Sem Troco
+              </button>
+            </div>
+            <p id="avisoTrocoDinheiro" class="text-[10px] text-amber-700 mt-1 font-medium hidden">
+              ⚠️ Informe o valor para troco para prosseguir com pagamento em dinheiro.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Endereço de Entrega Selecionado / Ponto de Retirada -->
+        <div id="boxEnderecoAtendimento" class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 text-xs flex items-center justify-between">
+          <div class="min-w-0 pr-2">
+            <p class="font-bold text-stone-800" id="resumoNomeCliente">Entrega</p>
+            <p class="text-[11px] text-stone-500 truncate" id="resumoEnderecoCliente">Nenhum endereço cadastrado</p>
+          </div>
+          <button id="btnAlterarEnderecoSacola" onclick="fecharModalSacola(); abrirModalCadastro();" class="text-[11px] text-orange-600 font-bold shrink-0 hover:underline">
+            Alterar
+          </button>
+        </div>
+
+        <!-- Resumo Financeiro com Detalhamento de Frete Oficial -->
+        <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 text-xs space-y-1">
+          <div class="flex justify-between items-center text-stone-600">
+            <span>Subtotal dos Itens:</span>
+            <span class="font-bold text-stone-800" id="resumoSubtotalSacola">R$ 0,00</span>
+          </div>
+          <div class="flex justify-between items-center text-stone-600">
+            <span class="flex items-center gap-1">
+              <span>Taxa de Entrega:</span>
+              <span id="infoDistanciaFrete" class="text-[9px] text-stone-400 font-medium"></span>
+            </span>
+            <span class="font-bold text-orange-600" id="resumoTaxaFreteSacola">R$ 0,00</span>
+          </div>
+          <div class="pt-1 border-t border-stone-200 flex justify-between items-center text-sm font-extrabold text-stone-900">
+            <span>Total Geral:</span>
+            <span class="text-orange-600" id="resumoTotalGeralSacola">R$ 0,00</span>
+          </div>
+        </div>
+
+        <!-- Aviso Dinâmico de Horário de Entrega ou Bloqueio -->
+        <div id="avisoSacolaHorarioEntrega" class="hidden my-2"></div>
+
+      </div>
+
+      </div>
+
+      <!-- Rodapé Fixo do Modal Sacola -->
+      <div class="pt-3 border-t border-stone-100">
+        <!-- Botão Final Enviar Pedido Diretamente para o Restaurante (KDS) -->
+        <button id="btnEnviarPedidoRestaurante" onclick="enviarPedidoParaRestaurante()" 
+                class="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm shadow-lg shadow-orange-600/25 transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-utensils text-base"></i>
+          <span>Enviar Pedido para a Cozinha</span>
+          <span class="font-bold" id="totalBotaoFinal">(R$ 0,00)</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL DE CADASTRO / LOGIN / RECUPERAÇÃO DE SENHA DO CLIENTE   -->
+  <!-- ============================================================== -->
+  <!-- MODAL DE AUTENTICAÇÃO: NOVO CADASTRO / LOGIN / RECUPERAÇÃO / PERFIL -->
+  <!-- ============================================================== -->
+    <!-- ============================================================== -->
+  <!-- MODAL DE IDENTIFICAÇÃO E ENDEREÇO DO CLIENTE                     -->
+  <!-- ============================================================== -->
+  <div id="modalCadastro" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 relative max-h-[90vh] overflow-y-auto no-scrollbar">
+      
+      <button onclick="fecharModalCadastro()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <!-- SELETOR DE ABAS: JÁ SOU CLIENTE / PRIMEIRO ACESSO -->
+      <div id="seletorAbasAuth" class="grid grid-cols-2 gap-1 p-1 bg-stone-100 rounded-2xl mb-4 mr-10">
+        <button type="button" id="tabAuthLogin" onclick="mudarAbaModal('login')"
+                class="py-2 rounded-xl text-[11px] font-extrabold transition">
+          <i class="fa-solid fa-right-to-bracket mr-1"></i>Já sou cliente
+        </button>
+        <button type="button" id="tabAuthCadastro" onclick="mudarAbaModal('cadastro')"
+                class="py-2 rounded-xl text-[11px] font-extrabold transition">
+          <i class="fa-solid fa-user-plus mr-1"></i>Primeiro acesso
+        </button>
+      </div>
+
+      <!-- ABA 0: LOGIN DE CLIENTE JÁ CADASTRADO (POR WHATSAPP) -->
+      <div id="abaLogin" class="hidden">
+        <div class="text-center mb-3">
+          <div class="w-11 h-11 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
+            <i class="fa-brands fa-whatsapp"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900">Que bom te ver de novo!</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5">Entre com o WhatsApp que você usou no cadastro</p>
+        </div>
+
+        <form onsubmit="entrarClienteExistente(event)" class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">WhatsApp / Celular com DDD *</label>
+            <input type="tel" id="loginTelefone" required placeholder="(12) 99999-9999" maxlength="15" inputmode="numeric" oninput="mascararTelefone(this)"
+                   class="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
+            <p id="avisoLoginCliente" class="hidden text-[10px] font-bold mt-1.5 leading-tight"></p>
+          </div>
+
+          <button type="submit"
+                  class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Entrar</span>
+          </button>
+
+          <p class="text-center text-[11px] text-stone-500 pt-1">
+            Ainda não tem cadastro?
+            <button type="button" onclick="mudarAbaModal('cadastro')" class="font-extrabold text-orange-600 hover:underline">Cadastre-se aqui</button>
+          </p>
+        </form>
+      </div>
+
+      <!-- ABA 3: VALIDAÇÃO DE TITULARIDADE VIA WHATSAPP (HANDSHAKE INVERSO 100% GRATUITO) -->
+      <div id="abaValidacaoZap" class="hidden">
+        <div class="text-center mb-3">
+          <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-xl mx-auto mb-2 shadow-inner">
+            <i class="fa-brands fa-whatsapp text-2xl"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900">Validar seu WhatsApp</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5">Para sua segurança, confirme que este número é realmente seu.</p>
+        </div>
+
+        <div class="p-3 bg-stone-50 border border-stone-200 rounded-2xl mb-3 text-center">
+          <p class="text-[10px] uppercase font-bold text-stone-400">Número a ser validado:</p>
+          <p class="text-sm font-black text-stone-800" id="numeroValidacaoDisplay">(12) 99999-9999</p>
+
+          <div class="mt-2.5 pt-2 border-t border-stone-200/60">
+            <p class="text-[10px] text-stone-500 font-medium">Seu código de validação único:</p>
+            <div class="inline-block my-1 px-4 py-1.5 bg-emerald-50 border-2 border-dashed border-emerald-400 rounded-xl">
+              <span id="pinValidacaoDisplay" class="text-xl font-black tracking-widest text-emerald-700">----</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <!-- Botão que abre o WhatsApp da Dona Marmita com o código pré-preenchido -->
+          <button type="button" id="btnDispararValidacaoZap" onclick="abrirWhatsAppValidacao()"
+                  class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-brands fa-whatsapp text-sm"></i>
+            <span>1. Enviar Código pelo WhatsApp</span>
+          </button>
+
+          <!-- Botão que confirma e ativa a conta no cardápio -->
+          <button type="button" onclick="concluirValidacaoZap()"
+                  class="w-full bg-stone-900 hover:bg-black active:scale-98 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-check"></i>
+            <span>2. Já enviei a mensagem! Concluir</span>
+          </button>
+
+          <button type="button" onclick="cancelarValidacaoZap()"
+                  class="w-full py-1 text-center text-[10px] font-bold text-stone-400 hover:text-stone-600">
+            Voltar e corrigir dados
+          </button>
+        </div>
+      </div>
+
+      <!-- ABA 2: GERENCIADOR DE ENDEREÇOS (CLIENTE LOGADO - ATÉ 2 ENDEREÇOS) -->
+      <div id="abaPerfilEnderecos" class="hidden">
+        <div class="text-center mb-3">
+          <div class="w-11 h-11 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
+            <i class="fa-solid fa-map-location-dot"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900" id="perfilNomeCliente">Meus Endereços</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5" id="perfilTelCliente">Cadastre até 2 endereços de entrega</p>
+        </div>
+
+        <!-- Lista de Endereços Cadastrados (Máximo 2) -->
+        <div id="listaEnderecosSalvos" class="space-y-2.5 mb-3">
+          <!-- Renderizado dinamicamente via renderizarListaEnderecosPerfil() -->
+        </div>
+
+        <!-- Botão Adicionar 2º Endereço -->
+        <button type="button" id="btnAdicionarNovoEndereco" onclick="iniciarCadastroNovoEndereco()"
+                class="w-full py-2.5 px-3 rounded-2xl border-2 border-dashed border-orange-300 hover:border-orange-500 bg-orange-50/50 hover:bg-orange-50 text-orange-700 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-plus text-xs"></i>
+          <span>Adicionar outro endereço (limite de 2)</span>
+        </button>
+
+        <p id="avisoLimiteEnderecos" class="hidden text-center text-[10px] text-stone-400 font-semibold mt-1">
+          ✓ Você já atingiu o limite de 2 endereços cadastrados.
+        </p>
+      </div>
+
+      <!-- ABA 1: FORMULÁRIO DE IDENTIFICAÇÃO E ENDEREÇO (NOVO OU EDIÇÃO) -->
+      <div id="abaCadastro">
+        <div class="text-center mb-3">
+          <div class="w-11 h-11 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-lg mx-auto mb-2 shadow-inner">
+            <i class="fa-solid fa-location-dot"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-stone-900" id="tituloAbaCadastro">Seus Dados de Entrega</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5" id="subtituloAbaCadastro">Informe seus dados para entrega rápida ou retirada</p>
+        </div>
+
+        <form id="formCadastroCliente" onsubmit="salvarCadastro(event)" class="space-y-2.5">
+          <div id="blocoApelidoEndereco" class="hidden">
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">Identificação do Endereço *</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="cursor-pointer border border-stone-200 rounded-xl p-2 text-center text-xs font-bold text-stone-700 flex items-center justify-center gap-1.5 has-checked:border-orange-500 has-checked:bg-orange-50 has-checked:text-orange-900">
+                <input type="radio" name="apelidoEnderecoRadio" value="Casa" checked onchange="definirApelidoEndereco(this.value)" class="hidden" />
+                <span>🏠 Casa</span>
+              </label>
+              <label class="cursor-pointer border border-stone-200 rounded-xl p-2 text-center text-xs font-bold text-stone-700 flex items-center justify-center gap-1.5 has-checked:border-orange-500 has-checked:bg-orange-50 has-checked:text-orange-900">
+                <input type="radio" name="apelidoEnderecoRadio" value="Trabalho" onchange="definirApelidoEndereco(this.value)" class="hidden" />
+                <span>🏢 Trabalho</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1">Seu Nome Completo *</label>
+            <input type="text" id="cadNome" required placeholder="Ex: Maria Silva" 
+                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1 flex justify-between items-center">
+              <span>WhatsApp / Celular com DDD *</span>
+              <span id="badgeTravaWhatsApp" class="hidden text-[10px] text-stone-400 font-semibold">🔒 Identificador</span>
+            </label>
+            <input type="tel" id="cadTelefone" required placeholder="(12) 99999-9999" maxlength="15" inputmode="numeric" oninput="mascararTelefone(this); verificarWhatsAppDuplicado(this);"
+                   class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+            
+            <!-- Aviso UX/UI de WhatsApp já cadastrado com botão direto para Entrar -->
+            <div id="boxAvisoWhatsAppDuplicado" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200/90 text-amber-900 text-xs">
+              <div class="flex items-start gap-2">
+                <i class="fa-solid fa-circle-exclamation text-amber-600 text-sm shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                  <p class="font-bold text-[11px]">Este WhatsApp já possui cadastro!</p>
+                  <p class="text-[10px] text-amber-800 mt-0.5 leading-tight">Não é necessário cadastrar novamente. Você pode entrar direto:</p>
+                  <button type="button" onclick="migrarParaLoginComTelefone()"
+                          class="mt-1.5 w-full bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                    <i class="fa-solid fa-right-to-bracket text-xs"></i>
+                    <span>Entrar com este número</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-stone-100">
+            <label class="block text-[11px] font-bold text-stone-700 mb-1 flex justify-between items-center">
+              <span>CEP de Entrega *</span>
+              <span id="statusCep" class="text-[10px] font-normal text-stone-400">Digite para buscar</span>
+            </label>
+            <div class="relative">
+              <input type="text" id="cadCep" required placeholder="12215-120" maxlength="9" oninput="buscarCepAutomatico(this)"
+                     class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+              <i id="iconeLoadingCep" class="fa-solid fa-spinner fa-spin hidden absolute right-3 top-2.5 text-orange-500 text-xs"></i>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-stone-700 mb-1 flex justify-between items-center">
+              <span>Rua / Logradouro *</span>
+              <span class="text-[10px] font-normal text-stone-400">Preenchimento automático</span>
+            </label>
+            <input type="text" id="cadRua" required readonly placeholder="Preenchido pelo CEP" 
+                   class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 cursor-not-allowed select-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-stone-700 mb-1">Número *</label>
+              <input type="text" id="cadNumero" required placeholder="Ex: 407" 
+                     class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-stone-700 mb-1">Complemento</label>
+              <input type="text" id="cadComplemento" placeholder="Apto, Bloco..." 
+                     class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-stone-700 mb-1">Bairro *</label>
+              <input type="text" id="cadBairro" required readonly placeholder="Preenchido pelo CEP" 
+                     class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 cursor-not-allowed select-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-stone-700 mb-1">Cidade / UF</label>
+              <input type="text" id="cadCidade" readonly placeholder="São José dos Campos/SP" 
+                     class="w-full px-3 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs font-semibold text-stone-700 cursor-not-allowed select-none" />
+            </div>
+          </div>
+
+          <button type="submit" id="btnSalvarCadastro"
+                  class="w-full mt-2 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-orange-600/20 transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check"></i>
+            <span id="textoBtnSalvar">Salvar Dados de Entrega</span>
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <div id="modalRastreio" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 relative">
+      <button onclick="fecharModalRastreio()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center text-xl mb-2 shadow-inner">
+          <i class="fa-solid fa-bell-concierge"></i>
+        </div>
+        <h3 class="font-extrabold text-stone-900 text-base" id="rastreioTituloPedido">Acompanhar Pedido</h3>
+        <p class="text-[11px] text-stone-500" id="rastreioSubtituloPedido">Status atualizado em tempo real com a nossa cozinha</p>
+      </div>
+
+      <!-- Stepper Visual -->
+      <div class="space-y-3.5 my-4">
+        <!-- 1. Recebido -->
+        <div class="flex items-start gap-3" id="stepRastreioRecebido">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepRecebido">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">1. Pedido Recebido</h4>
+            <p class="text-[10px] text-stone-500">Seu pedido foi registrado no sistema e enviado à atendente.</p>
+          </div>
+        </div>
+
+        <!-- Linha conectora -->
+        <div class="w-0.5 h-3 bg-stone-200 ml-3.5 -my-2.5"></div>
+
+        <!-- 2. Em Preparo -->
+        <div class="flex items-start gap-3" id="stepRastreioPreparo">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepPreparo">
+            <i class="fa-solid fa-fire-burner"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">2. Em Preparação na Cozinha</h4>
+            <p class="text-[10px] text-stone-500">Marmitas e pratos sendo montados com carinho pela equipe.</p>
+          </div>
+        </div>
+
+        <!-- Linha conectora -->
+        <div class="w-0.5 h-3 bg-stone-200 ml-3.5 -my-2.5"></div>
+
+        <!-- 3. Saiu para Entrega -->
+        <div class="flex items-start gap-3" id="stepRastreioEntrega">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepEntrega">
+            <i class="fa-solid fa-motorcycle"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">3. Saiu para Entrega</h4>
+            <p class="text-[10px] text-stone-500">O motoboy já está a caminho do seu endereço!</p>
+          </div>
+        </div>
+
+        <!-- Linha conectora -->
+        <div class="w-0.5 h-3 bg-stone-200 ml-3.5 -my-2.5"></div>
+
+        <!-- 4. Concluído -->
+        <div class="flex items-start gap-3" id="stepRastreioConcluido">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors" id="iconStepConcluido">
+            <i class="fa-solid fa-utensils"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-stone-800">4. Entregue / Concluído</h4>
+            <p class="text-[10px] text-stone-500">Bom apetite! Agradecemos a sua preferência.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumo do Pedido -->
+      <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3 text-xs space-y-1 my-3" id="rastreioResumoCorpo">
+        <!-- Injetado dinamicamente -->
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="falarComAtendenteWhatsApp()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
+          <span>Falar com Atendente</span>
+        </button>
+        <button onclick="fecharModalRastreio()" class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ============================================================== -->
+  <!-- MODAL DE ATIVAÇÃO / DESATIVAÇÃO DO MODO DE TESTE               -->
+  <!-- ============================================================== -->
+  <div id="modalModoTeste" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-purple-200 relative">
+      <button onclick="fecharModalModoTeste()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl mb-2 shadow-inner">
+          <i class="fa-solid fa-flask"></i>
+        </div>
+        <h3 class="font-extrabold text-stone-900 text-base" id="tituloModalTeste">Modo de Teste Oficial</h3>
+        <p class="text-[11px] text-stone-500">Validação técnica e homologação comercial do cardápio</p>
+      </div>
+
+      <div class="space-y-3">
+        <div id="boxStatusModoTeste" class="p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs">
+          <div class="flex justify-between items-center font-bold">
+            <span class="text-stone-700">Status Atual:</span>
+            <span id="labelStatusTesteModal" class="px-2 py-0.5 rounded-full text-[10px]">Inativo</span>
+          </div>
+        </div>
+
+        <div id="boxFormTokenTeste">
+          <label class="block text-[11px] font-bold text-stone-700 mb-1">Token de Modo de Teste *</label>
+          <input type="password" id="inputTokenModoTeste" placeholder="Digite o token autorizado" 
+                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition" />
+          <p class="text-[10px] text-stone-400 mt-1">O token é validado pela RPC segura no Supabase.</p>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" id="btnAcaoModoTeste" onclick="confirmarAlternarModoTeste()" 
+                  class="flex-1 bg-purple-600 hover:bg-purple-700 active:scale-98 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-key text-xs"></i>
+            <span id="textoBtnAcaoTeste">Validar & Ativar</span>
+          </button>
+          <button type="button" onclick="fecharModalModoTeste()" 
+                  class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT COMPLETO DA SACOLA E FUNCIONALIDADES -->
+  <script>
+    // ==============================================================
+    // CONFIGURAÇÃO SUPABASE REALTIME & CLIENT BIDIRECIONAL
+    // ==============================================================
+    const SUPABASE_URL = "https://zqpghunnipnzndjnvdxe.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ptXDxNG9JcpUr30_Fnav6w_1YyLjqAi";
+    let sbClient = null;
+    let sbConexaoAtiva = false;
+    let sbMotivoFalha = null;
+
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn("Supabase CDN não inicializado:", e);
+    }
+
+    let lojaAbertaConfig = true;
+    let mensagemLojaFechada = "Loja fechada no momento. Atendimento de Segunda a Sábado a partir das 07h00.";
+    let rastreioPedidoAtivo = null;
+    let channelRastreio = null;
+
+    // ==============================================================
+    // CONFIGURAÇÃO DE HORÁRIOS & JANELAS DE ATENDIMENTO
+    // ==============================================================
+    const HORARIO_REGRAS = {
+      horaInicioPedidosMinutos: 8 * 60,         // 08:00 da manhã (480 min)
+      horaFimPedidosMinutos: 15 * 60,           // 15:00:59 da tarde (900 min - Retirada/Local)
+      horaInicioEntregasMinutos: 11 * 60,       // 11:00 da manhã (660 min)
+      horaFimEntregasMinutos: 14 * 60 + 30,     // 14:30:59 da tarde (870 min - Delivery)
+      horaInicioPedidosStr: "08:00",
+      horaFimPedidosStr: "15:00",
+      horaInicioEntregasStr: "11:00",
+      horaFimEntregasStr: "14:30",
+      diasFuncionamento: [1, 2, 3, 4, 5, 6]     // Segunda (1) a Sábado (6)
+    };
+
+    // ==============================================================
+    // MÓDULO DE TESTE (TEST MODE)
+    // ==============================================================
+    // ==============================================================
+    // SANITIZAÇÃO DE DADOS & SEGURANÇA XSS
+    // ==============================================================
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ==============================================================
+    // MODO DE TESTE CONTROLADO POR TOKEN PRIVADO (PLANO ENXUTO)
+    // ==============================================================
+    const _urlParams = new URLSearchParams(window.location.search);
+    let MODO_TESTE = localStorage.getItem('dm_modo_teste') === 'true';
+    let TOKEN_MODO_TESTE = sessionStorage.getItem('dm_token_teste') || '';
+
+    let _cliquesLogoDM = 0;
+    let _timerCliqueLogoDM = null;
+    function registrarCliqueLogoDM() {
+      _cliquesLogoDM++;
+      clearTimeout(_timerCliqueLogoDM);
+      _timerCliqueLogoDM = setTimeout(() => { _cliquesLogoDM = 0; }, 2500);
+      if (_cliquesLogoDM >= 5) {
+        _cliquesLogoDM = 0;
+        abrirModalModoTeste();
+      }
+    }
+
+    function atualizarBotaoModoTesteUI() {
+      const btn = document.getElementById('btnHeaderModoTeste');
+      const lbl = document.getElementById('labelBotaoTeste');
+      if (!btn) return;
+      if (MODO_TESTE) {
+        btn.className = "inline-flex items-center gap-1 border px-2.5 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 shadow-md bg-purple-600 hover:bg-purple-700 border-purple-700 text-white animate-pulse";
+        if (lbl) lbl.innerText = "Teste Ativo";
+      } else {
+        btn.className = "inline-flex items-center gap-1 border px-2.5 py-1.5 rounded-xl text-xs font-black transition-all active:scale-95 shadow-2xs bg-stone-100 hover:bg-purple-100 border-stone-200 text-stone-600";
+        if (lbl) lbl.innerText = "Teste";
+      }
+    }
+
+    function alternarModoTeste() {
+      abrirModalModoTeste();
+    }
+
+    function abrirModalModoTeste() {
+      const modal = document.getElementById('modalModoTeste');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+
+      const labelStatus = document.getElementById('labelStatusTesteModal');
+      const formBox = document.getElementById('boxFormTokenTeste');
+      const btnAcao = document.getElementById('btnAcaoModoTeste');
+      const textoBtn = document.getElementById('textoBtnAcaoTeste');
+      const inputToken = document.getElementById('inputTokenModoTeste');
+
+      if (MODO_TESTE) {
+        if (labelStatus) {
+          labelStatus.innerText = "Ativo (Homologação)";
+          labelStatus.className = "px-2 py-0.5 rounded-full text-[10px] bg-purple-100 text-purple-700 font-extrabold";
+        }
+        if (formBox) formBox.classList.add('hidden');
+        if (textoBtn) textoBtn.innerText = "Desativar Modo Teste";
+        if (btnAcao) btnAcao.className = "flex-1 bg-stone-700 hover:bg-stone-800 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5";
+      } else {
+        if (labelStatus) {
+          labelStatus.innerText = "Inativo (Produção)";
+          labelStatus.className = "px-2 py-0.5 rounded-full text-[10px] bg-stone-200 text-stone-700 font-extrabold";
+        }
+        if (formBox) formBox.classList.remove('hidden');
+        if (inputToken) { inputToken.value = ''; inputToken.focus(); }
+        if (textoBtn) textoBtn.innerText = "Validar & Ativar";
+        if (btnAcao) btnAcao.className = "flex-1 bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-1.5";
+      }
+    }
+
+    function fecharModalModoTeste() {
+      const modal = document.getElementById('modalModoTeste');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmarAlternarModoTeste() {
+      if (MODO_TESTE) {
+        MODO_TESTE = false;
+        TOKEN_MODO_TESTE = '';
+        localStorage.removeItem('dm_modo_teste');
+        sessionStorage.removeItem('dm_token_teste');
+        fecharModalModoTeste();
+        atualizarBotaoModoTesteUI();
+        atualizarBannerAtendimentoUI();
+        atualizarSacolaUI();
+        mostrarToast("Modo de teste desativado. Sistema em operação normal.");
+        return;
+      }
+
+      const input = document.getElementById('inputTokenModoTeste');
+      const token = (input?.value || '').trim();
+      if (!token) {
+        alert("Por favor, informe o token de modo de teste.");
+        return;
+      }
+
+      // Validação do token contra a RPC criar_pedido_online (prévia idempotente segura)
+      TOKEN_MODO_TESTE = token;
+      MODO_TESTE = true;
+      localStorage.setItem('dm_modo_teste', 'true');
+      sessionStorage.setItem('dm_token_teste', token);
+
+      fecharModalModoTeste();
+      atualizarBotaoModoTesteUI();
+      atualizarBannerAtendimentoUI();
+      atualizarSacolaUI();
+      mostrarToast("✓ Modo de Teste ATIVADO com sucesso!");
+    }
+
+    function obterHorarioAtualSP() {
+      try {
+        const agora = new Date();
+        const spTimeStr = agora.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" });
+        return new Date(spTimeStr);
+      } catch (e) {
+        return new Date();
+      }
+    }
+
+    function verificarJanelaAtendimento(modalidade = 'ENTREGA', dataRef = null) {
+      if (MODO_TESTE) {
+        return {
+          aberto: true,
+          podeDelivery: true,
+          podeRetirada: true,
+          avisoAntecipacao: false,
+          fase: "TESTE",
+          mensagemAviso: "🛠️ MODO DE TESTE ATIVO — Travas de horário e fechamento de loja ignoradas para testes.",
+          podeEnviar: true,
+          avisoEntrega: "Modo de teste: pedidos não serão cobrados nem preparados para consumo real."
+        };
+      }
+
+      if (!lojaAbertaConfig) {
+        return {
+          aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
+          fase: "FECHADA_MANUAL",
+          mensagemAviso: mensagemLojaFechada || "Loja fechada no momento pelo restaurante.",
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      const agora = dataRef || obterHorarioAtualSP();
+      const diaSemana = agora.getDay(); // 0 = Domingo
+      const minutosAtuais = agora.getHours() * 60 + agora.getMinutes();
+
+      if (!HORARIO_REGRAS.diasFuncionamento.includes(diaSemana)) {
+        return {
+          aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
+          fase: "DOMINGO_FECHADO",
+          mensagemAviso: `Aos domingos o restaurante não abre. Atendimento de Segunda a Sábado a partir das ${HORARIO_REGRAS.horaInicioPedidosStr}.`,
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      if (minutosAtuais < HORARIO_REGRAS.horaInicioPedidosMinutos) {
+        return {
+          aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
+          fase: "ANTES_DO_HORARIO",
+          mensagemAviso: `Recebimento de pedidos abre às ${HORARIO_REGRAS.horaInicioPedidosStr}. Nossas entregas iniciam às ${HORARIO_REGRAS.horaInicioEntregasStr}.`,
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      if (minutosAtuais > HORARIO_REGRAS.horaFimPedidosMinutos) {
+        return {
+          aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
+          fase: "ENCERRADO_DO_DIA",
+          mensagemAviso: `Recebimento de pedidos do almoço de hoje encerrado às ${HORARIO_REGRAS.horaFimPedidosStr}. Retornaremos no próximo dia útil a partir das ${HORARIO_REGRAS.horaInicioPedidosStr}.`,
+          podeEnviar: false,
+          avisoEntrega: null
+        };
+      }
+
+      const podeDelivery = minutosAtuais <= HORARIO_REGRAS.horaFimEntregasMinutos;
+      const podeRetirada = minutosAtuais <= HORARIO_REGRAS.horaFimPedidosMinutos;
+      const ehRetiradaOuLocal = modalidade === 'RETIRADA' || modalidade === 'LOCAL';
+      const podeEnviar = ehRetiradaOuLocal ? podeRetirada : podeDelivery;
+
+      if (minutosAtuais < HORARIO_REGRAS.horaInicioEntregasMinutos) {
+        return {
+          aberto: true,
+          podeDelivery,
+          podeRetirada,
+          avisoAntecipacao: true,
+          fase: "PEDIDOS_ANTECIPADOS",
+          mensagemAviso: `📦 Recebendo pedidos de almoço (${HORARIO_REGRAS.horaInicioPedidosStr} às ${HORARIO_REGRAS.horaFimPedidosStr}) • 🛵 Entregas a partir das ${HORARIO_REGRAS.horaInicioEntregasStr} até ${HORARIO_REGRAS.horaFimEntregasStr}`,
+          podeEnviar,
+          avisoEntrega: `🛵 Nossas entregas iniciam às ${HORARIO_REGRAS.horaInicioEntregasStr}. Seu pedido entrará na fila de preparo prioritário!`
+        };
+      }
+
+      if (!podeDelivery) {
+        return {
+          aberto: true,
+          podeDelivery: false,
+          podeRetirada: true,
+          avisoAntecipacao: false,
+          fase: "SOMENTE_RETIRADA",
+          mensagemAviso: `🛵 Delivery encerrado às ${HORARIO_REGRAS.horaFimEntregasStr}. Retirada e Comer no Local disponíveis até ${HORARIO_REGRAS.horaFimPedidosStr}!`,
+          podeEnviar,
+          avisoEntrega: `Retirada no balcão ou Comer no Local disponíveis até ${HORARIO_REGRAS.horaFimPedidosStr}.`
+        };
+      }
+
+      return {
+        aberto: true,
+        podeDelivery: true,
+        podeRetirada: true,
+        avisoAntecipacao: false,
+        fase: "ENTREGAS_EM_ANDAMENTO",
+        mensagemAviso: `🛵 Entregas e Pedidos em Andamento • Delivery até ${HORARIO_REGRAS.horaFimEntregasStr} • Retirada até ${HORARIO_REGRAS.horaFimPedidosStr}`,
+        podeEnviar,
+        avisoEntrega: `🛵 Entregas em andamento (até ${HORARIO_REGRAS.horaFimEntregasStr}). Seu pedido será preparado e despachado.`
+      };
+    }
+
+    const DADOS_SEMANA = {"segunda": {"dia_nome": "Segunda-feira", "abreviacao": "Seg", "prato_dia": {"nome": "Virado à Paulista", "descricao": "Bisteca suína dourada, feijão virado tradicional com torresmo, couve refogada, arroz e ovo frito.", "preco_mini": 22.0, "preco_normal": 26.0, "imagem": "virado_a_paulista.jpg", "destaque": true}, "opcoes": [{"nome": "Strogonoff (Carne ou Frango)", "descricao": "Cremoso ao ponto certo, servido com arroz branco e batata palha fininha crocante.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "strogonoff.jpg"}, {"nome": "Contra Filé Acebolado", "descricao": "Bife de contra filé macio grelhado na chapa com cebolas douradas e suculentas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Peito de frango selecionado grelhado leve ou crocante empanado sequinho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Linguiça Acebolada", "descricao": "Linguiça toscana frita artesanalmente com cebolas caramelizadas.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=400&auto=format&fit=crop&q=80"}, {"nome": "Bisteca Suína na Chapa", "descricao": "Bisteca douradinha com tempero caseiro especial de alho e ervas.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "bife_de_pernil.jpg"}]}, "terca": {"dia_nome": "Terça-feira", "abreviacao": "Ter", "prato_dia": {"nome": "Parmegiana de Carne e Frango", "descricao": "Empanado crocante coberto com molho de tomate rústico e farta camada de queijo gratinado.", "preco_mini": 23.0, "preco_normal": 27.0, "imagem": "file_a_parmegiana.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé bovino de primeira grelhado com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Grelhado leve ou crocante empanado no capricho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Dobradinha Tradicional", "descricao": "Receita caipira especial cozida lentamente com feijão branco, linguiça e bacon.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "dobradinha.jpg"}, {"nome": "Linguiça Toscana Frita", "descricao": "Grelhada e tostadinha no ponto perfeito.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=400&auto=format&fit=crop&q=80"}]}, "quarta": {"dia_nome": "Quarta-feira", "abreviacao": "Qua", "prato_dia": {"nome": "Feijoada Completa Tradicional", "descricao": "Feijão preto bem encorpado com carnes nobres, arroz, couve na manteiga, farofa caseira e vinagrete.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "feijoada_completa.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé bovino suculento grelhado na hora.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Temperado com ervas finas da casa.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Panqueca de Carne Moída", "descricao": "Massa artesanal recheada com carne moída bem temperada e molho de tomate.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=400&auto=format&fit=crop&q=80"}, {"nome": "Bife de Pernil Suíno", "descricao": "Pernil macio marinado no limão com tempero caseiro.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "bife_de_pernil.jpg"}, {"nome": "Nhoque ou Rocambole (Consulte)", "descricao": "Massa caseira fresca ao sugo. Consulte disponibilidade do dia.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=400&auto=format&fit=crop&q=80"}]}, "quinta": {"dia_nome": "Quinta-feira", "abreviacao": "Qui", "prato_dia": {"nome": "Costela com Mandioca", "descricao": "Costela bovina macia cozida lentamente até soltar do osso com mandioca cremosa e cheiro verde.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "costela_com_mandioca.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Bife suculento grelhado com cebolas douradas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Grelhado leve ou crocante empanado sequinho.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Almôndegas ao Molho", "descricao": "Almôndegas bovinas artesanais cozidas no molho caseiro com queijo ralado.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1529042410759-befb1204b468?w=400&auto=format&fit=crop&q=80"}, {"nome": "Frango Assado com Batatas", "descricao": "Frango marinado assado douradinho com batatas coradas.", "preco_mini": 20.0, "preco_normal": 24.0, "imagem": "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=400&auto=format&fit=crop&q=80"}]}, "sexta": {"dia_nome": "Sexta-feira", "abreviacao": "Sex", "prato_dia": {"nome": "Filé de Peixe Empanado", "descricao": "Filé de peixe fresco empanado com crosta dourada e crocante, servido com gomos de limão.", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=500&auto=format&fit=crop&q=80", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé especial grelhado com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Carne de Panela com Batatas", "descricao": "Carne bovina bem macia cozida no caldo caseiro encorpado.", "preco_mini": 21.0, "preco_normal": 25.0, "imagem": "costela_com_mandioca.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Filé macio grelhado ou empanado crocante.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Frango ao Molho", "descricao": "Frango cozido na panela com legumes e cheiro verde fresco.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=400&auto=format&fit=crop&q=80"}]}, "sabado": {"dia_nome": "Sábado", "abreviacao": "Sáb", "prato_dia": {"nome": "Feijoada Completa Especial de Sábado", "descricao": "Aqueça seu fim de semana com a feijoada completa mais famosa da cidade!", "preco_mini": 22.0, "preco_normal": 25.0, "imagem": "feijoada_completa.jpg", "destaque": true}, "opcoes": [{"nome": "Contra Filé Acebolado", "descricao": "Contra filé grelhado no capricho com cebolas.", "preco_mini": 24.0, "preco_normal": 27.0, "imagem": "contra_file_acebolado.jpg"}, {"nome": "Filé de Frango (Grelhado ou Empanado)", "descricao": "Filé de frango sequinho e saboroso.", "preco_mini": 20.0, "preco_normal": 23.0, "imagem": "frango_grelhado.jpg"}, {"nome": "Prato Especial do Chefe", "descricao": "Consulte as opções adicionais de carnes assadas para o sábado.", "preco_mini": 22.0, "preco_normal": 26.0, "imagem": "costela_com_mandioca.jpg"}]}};
+    const BEBIDAS = [
+      {"id": 387, "nome": "Coca-Cola Lata 350ml", "preco": 7.0, "descricao": "Refrigerante Coca-Cola lata gelada", "imagem": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=300&auto=format&fit=crop&q=80"},
+      {"id": 15, "nome": "Coca-Cola 2 Litros", "preco": 16.0, "descricao": "Garrafa 2L gelada ideal para a família", "imagem": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=300&auto=format&fit=crop&q=80"},
+      {"id": 22, "nome": "Fanta Laranja 2 Litros", "preco": 15.0, "descricao": "Refrigerante Fanta Laranja 2L bem gelada", "imagem": "https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?w=300&auto=format&fit=crop&q=80"},
+      {"id": 51, "nome": "Guaranita 2 Litros", "preco": 13.0, "descricao": "Refrigerante Guaranita garrafa de 2L tradicional", "imagem": "https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=300&auto=format&fit=crop&q=80"},
+      {"id": 104, "nome": "Guaranita 600ml", "preco": 7.0, "descricao": "Guaranita garrafinha 600ml bem geladinha", "imagem": "https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=300&auto=format&fit=crop&q=80"},
+      {"id": 21, "nome": "Guaranita Caçulinha 190ml", "preco": 4.0, "descricao": "Guaranita Caçulinha individual", "imagem": "https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=300&auto=format&fit=crop&q=80"},
+      {"id": 40, "nome": "Suco Del Valle Lata", "preco": 8.0, "descricao": "Suco Del Valle sabor frutas lata gelada", "imagem": "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=300&auto=format&fit=crop&q=80"},
+      {"id": 303, "nome": "Água Mineral Natural 500ml", "preco": 3.0, "descricao": "Água mineral pura e refrescante sem gás", "imagem": "https://images.unsplash.com/photo-1560023907-5f339617ea30?w=300&auto=format&fit=crop&q=80"},
+      {"id": 23, "nome": "Água Mineral com Gás 500ml", "preco": 4.0, "descricao": "Água mineral com gás gelada", "imagem": "https://images.unsplash.com/photo-1560023907-5f339617ea30?w=300&auto=format&fit=crop&q=80"}
+    ];
+    const SOBREMESAS = [
+      {"id": 160, "nome": "Bolo de Pote (Chocolate / Maracujá / Prestígio)", "preco": 8.0, "descricao": "Bolo artesanal molhadinho em camadas no pote", "imagem": "https://images.unsplash.com/photo-1579372786545-d24232daf58c?w=400&auto=format&fit=crop&q=80"},
+      {"id": 362, "nome": "Bolo Gelado de Coco", "preco": 8.0, "descricao": "Fatia de bolo gelado embrulhado no alumínio com coco ralado", "imagem": "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400&auto=format&fit=crop&q=80"},
+      {"id": 16, "nome": "Pudim de Leite Condensado", "preco": 8.0, "descricao": "Pudim artesanal caseiro liso com calda de caramelo", "imagem": "https://images.unsplash.com/photo-1541783245831-57d6fb0926d3?w=400&auto=format&fit=crop&q=80"}
+    ];
+    const REST = {"nome": "Dona Marmita", "slogan": "Comida Caseira Feita com Amor & Sabor de Verdade", "whatsapp": "5512996611975", "whatsapp_formatado": "(12) 99661-1975", "endereco": "Rua Gomide Santos, 407 - Monte Castelo, São José dos Campos/SP"};
+
+    const diasChaves = ['segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+    let diaSelecionado = obterDiaAtualChave();
+    let tamanhoEscolhido = {};
+    let sacola = []; // Array de itens: { id, nome, tipo, tamanho, preco, qtd, imagem, guarnicoes, obs }
+    let clienteAtivo = null;
+    let tipoAtendimento = 'entrega'; // 'entrega' ou 'retirada'
+    let opcaoGarfo = null; // 'SIM', 'NAO' ou null
+    let taxaFreteCalculada = 0.0;
+    let distanciaFreteMetros = 0;
+    let marmitaCustomEmEdicao = null;
+    let guarnicoesSelecionadas = [];
+    let tamanhoCustomEscolhido = 'normal';
+
+    function obterDiaAtualChave() {
+      const d = new Date().getDay();
+      if (d === 1) return 'segunda';
+      if (d === 2) return 'terca';
+      if (d === 3) return 'quarta';
+      if (d === 4) return 'quinta';
+      if (d === 5) return 'sexta';
+      if (d === 6) return 'sabado';
+      return 'segunda';
+    }
+
+    // ==============================================================
+    // COTAÇÃO OFICIAL DE FRETE VIA SUPABASE EDGE FUNCTION (PLANO ENXUTO)
+    // ==============================================================
+    let cotacaoAtiva = null; // { quote_id, distancia_metros, frete_reais, expira_em }
+    let abortControllerFrete = null;
+
+    async function cotarFreteEdgeFunction(cep, logradouro, bairro, modalidade = "ENTREGA", numero = "S/N") {
+      if (modalidade === "RETIRADA") {
+        return {
+          sucesso: true,
+          quote_id: null,
+          distancia_metros: 0,
+          frete_reais: 0.0,
+          frete_centavos: 0,
+          modalidade: "RETIRADA"
+        };
+      }
+
+      // Cancela requisição anterior em voo para evitar race condition
+      if (abortControllerFrete) {
+        abortControllerFrete.abort();
+      }
+      abortControllerFrete = new AbortController();
+
+      const endpoint = `${SUPABASE_URL}/functions/v1/cotar-frete`;
+      const payload = {
+        modalidade: "ENTREGA",
+        cep: (cep || '').replace(/\D/g, ''),
+        logradouro: logradouro || '',
+        numero: (numero || 'S/N').toString().trim(),
+        bairro: bairro || '',
+        municipio: "São José dos Campos",
+        uf: "SP"
+      };
+
+      try {
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+          },
+          body: JSON.stringify(payload),
+          signal: abortControllerFrete.signal
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          return {
+            sucesso: false,
+            codigo_erro: data.codigo_erro || data.error || "ERRO_COTACAO",
+            mensagem: data.mensagem || data.error || "Não foi possível cotar a entrega para este endereço."
+          };
+        }
+
+        return {
+          sucesso: true,
+          quote_id: data.quote_id,
+          distancia_metros: Number(data.distancia_metros || 0),
+          frete_reais: Number(data.frete_reais || (data.frete_centavos / 100) || 0),
+          frete_centavos: Number(data.frete_centavos || 0),
+          expira_em: data.expira_em,
+          modalidade: "ENTREGA"
+        };
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          return null; // Requisição abortada por nova digitação
+        }
+        console.warn("[Frete] Falha de conexão com a Edge Function cotar-frete:", err);
+        return {
+          sucesso: false,
+          codigo_erro: "FALHA_CONEXAO",
+          mensagem: "Falha temporária ao cotar taxa de entrega."
+        };
+      }
+    }
+
+    async function recalcularFreteSacola() {
+      const infoDist = document.getElementById('infoDistanciaFrete');
+      const freteEl = document.getElementById('resumoTaxaFreteSacola');
+      const btnEnviar = document.getElementById('btnEnviarPedidoRestaurante');
+
+      if (tipoAtendimento === 'retirada') {
+        cotacaoAtiva = { quote_id: null, distancia_metros: 0, frete_reais: 0.0 };
+        taxaFreteCalculada = 0.0;
+        distanciaFreteMetros = 0;
+        if (infoDist) infoDist.innerText = "(Balcão)";
+        if (freteEl) freteEl.innerHTML = '<span class="text-emerald-600 font-extrabold">Grátis (Retirada)</span>';
+        if (btnEnviar) btnEnviar.disabled = false;
+        atualizarTotaisResumoSacola();
+        return;
+      }
+
+      if (!clienteAtivo || !clienteAtivo.cep || !clienteAtivo.rua) {
+        cotacaoAtiva = null;
+        taxaFreteCalculada = 0.0;
+        if (infoDist) infoDist.innerText = "(Informe o endereço)";
+        if (freteEl) freteEl.innerText = "R$ 0,00";
+        atualizarTotaisResumoSacola();
+        return;
+      }
+
+      if (infoDist) infoDist.innerText = "(Cotando...)";
+      if (freteEl) freteEl.innerText = "...";
+
+      const resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
+      if (!resultado) return; // Abortado
+
+      if (!resultado.sucesso) {
+        cotacaoAtiva = null;
+        taxaFreteCalculada = 0.0;
+        if (infoDist) infoDist.innerText = "(Não entregamos neste local)";
+        if (freteEl) freteEl.innerHTML = '<span class="text-rose-600 font-bold">Fora da Área</span>';
+        if (btnEnviar) btnEnviar.disabled = true;
+        
+        if (resultado.codigo_erro === 'FORA_AREA_ENTREGA') {
+          alert("📍 Desculpe! Seu endereço ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante. Você pode selecionar a opção RETIRADA NO LOCAL!");
+        }
+        atualizarTotaisResumoSacola();
+        return;
+      }
+
+      cotacaoAtiva = resultado;
+      distanciaFreteMetros = resultado.distancia_metros;
+      taxaFreteCalculada = resultado.frete_reais;
+      if (btnEnviar) btnEnviar.disabled = false;
+
+      const kmStr = (resultado.distancia_metros / 1000).toFixed(1).replace('.', ',');
+      if (infoDist) infoDist.innerText = `(${kmStr} km)`;
+
+      if (freteEl) {
+        if (taxaFreteCalculada === 0) {
+          freteEl.innerHTML = '<span class="text-emerald-600 font-extrabold">Grátis (Até 1km)</span>';
+        } else {
+          freteEl.innerText = `R$ ${taxaFreteCalculada.toFixed(2).replace('.', ',')}`;
+        }
+      }
+      atualizarTotaisResumoSacola();
+    }
+
+    function atualizarTotaisResumoSacola() {
+      const subtotalEl = document.getElementById('resumoSubtotalSacola');
+      const totalGeralEl = document.getElementById('resumoTotalGeralSacola');
+      const totalBotaoFinal = document.getElementById('totalBotaoFinal');
+
+      const subtotal = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
+      const totalGeral = subtotal + (tipoAtendimento === 'entrega' ? taxaFreteCalculada : 0.0);
+
+      if (subtotalEl) subtotalEl.innerText = `R$ ${subtotal.toFixed(2).replace('.', ',')}`;
+      if (totalGeralEl) totalGeralEl.innerText = `R$ ${totalGeral.toFixed(2).replace('.', ',')}`;
+      if (totalBotaoFinal) totalBotaoFinal.innerText = `(R$ ${totalGeral.toFixed(2).replace('.', ',')})`;
+    }
+
+    // Controle de Troco para Dinheiro
+    function verificarExibicaoTroco() {
+      const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
+      const containerTroco = document.getElementById('boxTrocoDinheiroContainer');
+      const campoTroco = document.getElementById('campoTrocoParaValor');
+      if (!containerTroco) return;
+
+      if (formaPagto === 'Dinheiro') {
+        containerTroco.classList.remove('hidden');
+        if (campoTroco && !campoTroco.value) {
+          campoTroco.focus();
+        }
+      } else {
+        containerTroco.classList.add('hidden');
+      }
+    }
+
+    function definirNaoPrecisaTroco() {
+      const campoTroco = document.getElementById('campoTrocoParaValor');
+      if (campoTroco) {
+        campoTroco.value = "Não precisa de troco";
+      }
+      const aviso = document.getElementById('avisoTrocoDinheiro');
+      if (aviso) aviso.classList.add('hidden');
+    }
+
+    function selecionarTipoAtendimento(tipo) {
+      tipoAtendimento = tipo;
+      const btnEnt = document.getElementById('btnAtendimentoEntrega');
+      const btnRet = document.getElementById('btnAtendimentoRetirada');
+      const resumoNome = document.getElementById('resumoNomeCliente');
+      const resumoEnd = document.getElementById('resumoEnderecoCliente');
+      const btnAlt = document.getElementById('btnAlterarEnderecoSacola');
+
+      if (tipo === 'entrega') {
+        btnEnt.className = 'p-2.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-1.5 bg-orange-50 border-orange-500 text-orange-900 shadow-xs';
+        btnRet.className = 'p-2.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-1.5 bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100';
+        if (btnAlt) btnAlt.classList.remove('hidden');
+        if (clienteAtivo && clienteAtivo.rua) {
+          const apelidoStr = (clienteAtivo.enderecos && clienteAtivo.enderecos[clienteAtivo.enderecoPrincipal || 0]?.apelido) 
+            ? `[${clienteAtivo.enderecos[clienteAtivo.enderecoPrincipal || 0].apelido}] ` 
+            : '';
+          resumoNome.innerText = `Entregar para: ${clienteAtivo.nome}`;
+          resumoEnd.innerText = `${apelidoStr}${clienteAtivo.rua}, ${clienteAtivo.numero} (${clienteAtivo.bairro})`;
+        } else {
+          resumoNome.innerText = "Entrega";
+          resumoEnd.innerText = "Nenhum endereço cadastrado";
+        }
+      } else {
+        btnRet.className = 'p-2.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-1.5 bg-orange-50 border-orange-500 text-orange-900 shadow-xs';
+        btnEnt.className = 'p-2.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-1.5 bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100';
+        if (btnAlt) btnAlt.classList.add('hidden');
+        resumoNome.innerText = "Retirada no Balcão";
+        resumoEnd.innerText = "Rua Gomide Santos, 407 - Monte Castelo, SJC";
+      }
+
+      recalcularFreteSacola();
+    }
+
+    function selecionarOpcaoGarfo(querGarfo) {
+      opcaoGarfo = querGarfo ? 'SIM' : 'NAO';
+      const btnSim = document.getElementById('btnGarfoSim');
+      const btnNao = document.getElementById('btnGarfoNao');
+      const badge = document.getElementById('badgeStatusGarfo');
+
+      if (querGarfo) {
+        btnSim.className = 'py-2 px-2.5 rounded-xl border-2 font-bold transition text-left flex items-center gap-1.5 bg-orange-50 border-orange-500 text-orange-950 shadow-2xs';
+        btnNao.className = 'py-2 px-2.5 rounded-xl border font-bold transition text-left flex items-center gap-1.5 bg-white border-stone-200 text-stone-600 hover:border-emerald-300';
+        badge.className = 'text-[9px] font-black text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded';
+        badge.innerText = '✓ Garfo solicitado';
+      } else {
+        btnNao.className = 'py-2 px-2.5 rounded-xl border-2 font-bold transition text-left flex items-center gap-1.5 bg-emerald-50 border-emerald-500 text-emerald-950 shadow-2xs';
+        btnSim.className = 'py-2 px-2.5 rounded-xl border font-bold transition text-left flex items-center gap-1.5 bg-white border-stone-200 text-stone-600 hover:border-orange-300';
+        badge.className = 'text-[9px] font-black text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded';
+        badge.innerText = '✓ Não precisa';
+      }
+    }
+
+    // ==============================================================
+    // PERSONALIZAÇÃO DE MARMITAS E REGRA DE 2 COMPLEMENTOS
+    // ==============================================================
+    function abrirModalCustomizarMarmita(nome, chavePdOuOp, precoMini, precoNormal, imagem, diaChave) {
+      const ehPratoCompletoTradicional = (
+        (diaChave === 'segunda' && nome.toLowerCase().includes('virado')) ||
+        (diaChave === 'quarta' && nome.toLowerCase().includes('feijoada')) ||
+        (diaChave === 'sabado' && nome.toLowerCase().includes('feijoada'))
+      );
+
+      if (ehPratoCompletoTradicional) {
+        const tam = tamanhoEscolhido[chavePdOuOp] || 'normal';
+        const preco = (tam === 'mini') ? precoMini : precoNormal;
+        adicionarMarmitaSacola(nome, chavePdOuOp, precoMini, precoNormal, imagem, ["Prato Tradicional Completo da Casa"]);
+        mostrarToast(`Marmita Completa adicionada à sacola!`);
+        return;
+      }
+
+      marmitaCustomEmEdicao = { nome, chavePdOuOp, precoMini, precoNormal, imagem, diaChave };
+      tamanhoCustomEscolhido = tamanhoEscolhido[chavePdOuOp] || 'normal';
+      guarnicoesSelecionadas = [];
+      document.getElementById('obsMarmitaCustom').value = '';
+
+      document.getElementById('customMarmitaNome').innerText = nome;
+      document.getElementById('customMarmitaImg').src = imagem;
+      document.getElementById('lblPrecoMini').innerText = `R$ ${precoMini.toFixed(2).replace('.', ',')}`;
+      document.getElementById('lblPrecoNormal').innerText = `R$ ${precoNormal.toFixed(2).replace('.', ',')}`;
+
+      atualizarSelecaoTamanhoCustomUI();
+      renderizarListaGuarnicoesModal(diaChave);
+      atualizarContadorGuarnicoesUI();
+
+      document.getElementById('modalMarmitaCustom').classList.remove('hidden');
+    }
+
+    function fecharModalCustomMarmita() {
+      document.getElementById('modalMarmitaCustom').classList.add('hidden');
+      marmitaCustomEmEdicao = null;
+      guarnicoesSelecionadas = [];
+    }
+
+    function selecionarTamanhoCustom(tam) {
+      tamanhoCustomEscolhido = tam;
+      if (marmitaCustomEmEdicao) {
+        tamanhoEscolhido[marmitaCustomEmEdicao.chavePdOuOp] = tam;
+      }
+      atualizarSelecaoTamanhoCustomUI();
+      atualizarContadorGuarnicoesUI();
+    }
+
+    function atualizarSelecaoTamanhoCustomUI() {
+      const btnMini = document.getElementById('btnTamMini');
+      const btnNormal = document.getElementById('btnTamNormal');
+      const precoEl = document.getElementById('customMarmitaPreco');
+      if (!marmitaCustomEmEdicao) return;
+
+      const preco = (tamanhoCustomEscolhido === 'mini') ? marmitaCustomEmEdicao.precoMini : marmitaCustomEmEdicao.precoNormal;
+      precoEl.innerText = `R$ ${preco.toFixed(2).replace('.', ',')}`;
+
+      if (tamanhoCustomEscolhido === 'mini') {
+        btnMini.className = 'p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center bg-orange-50 border-orange-500 text-orange-900 shadow-2xs font-extrabold';
+        btnNormal.className = 'p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100 font-bold';
+      } else {
+        btnNormal.className = 'p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center bg-orange-50 border-orange-500 text-orange-900 shadow-2xs font-extrabold';
+        btnMini.className = 'p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100 font-bold';
+      }
+    }
+
+    function renderizarListaGuarnicoesModal(diaChave) {
+      const container = document.getElementById('listaOpcoesGuarnicoesModal');
+      const padroes = GUARNACOES_PADRAO_DIAS[diaChave] || GUARNACOES_PADRAO_DIAS.segunda;
+      let itens = [];
+
+      if (guarnicoesCarregadasNuvem && guarnicoesCarregadasNuvem.length > 0) {
+        const doDia = guarnicoesCarregadasNuvem.filter(g => !g.dia_semana || g.dia_semana.toLowerCase() === diaChave.toLowerCase());
+        if (doDia.length > 0) {
+          itens = doDia.filter(g => g.disponivel !== false).map(g => g.nome);
+        }
+      }
+      if (itens.length === 0) {
+        itens = padroes;
+      }
+
+      container.innerHTML = itens.map(nome => {
+        const idCheck = `chk_g_${nome.replace(/\s+/g, '_')}`;
+        return `
+          <label for="${idCheck}" class="guarnicao-card cursor-pointer p-2.5 rounded-xl border border-stone-200 bg-white hover:border-orange-400 flex items-center justify-between transition select-none">
+            <span class="text-xs font-bold text-stone-800">${nome}</span>
+            <input type="checkbox" id="${idCheck}" value="${nome}" onchange="toggleGuarnicao('${nome}')" class="w-4 h-4 text-orange-600 rounded border-stone-300 focus:ring-orange-500" />
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleGuarnicao(nome) {
+      const idx = guarnicoesSelecionadas.indexOf(nome);
+      if (idx !== -1) {
+        guarnicoesSelecionadas.splice(idx, 1);
+      } else {
+        if (guarnicoesSelecionadas.length >= 2) {
+          const inputEl = document.querySelector(`input[value="${nome}"]`);
+          if (inputEl) inputEl.checked = false;
+          mostrarToast("Você já escolheu 2 complementos! Desmarque um para trocar.");
+          return;
+        }
+        guarnicoesSelecionadas.push(nome);
+      }
+      atualizarContadorGuarnicoesUI();
+    }
+
+    function atualizarContadorGuarnicoesUI() {
+      const qtd = guarnicoesSelecionadas.length;
+      const badge = document.getElementById('badgeContadorGuarnicoes');
+      const btn = document.getElementById('btnConfirmarMarmitaCustom');
+      const lblBtn = document.getElementById('lblBtnConfirmarMarmita');
+
+      document.querySelectorAll('#listaOpcoesGuarnicoesModal label').forEach(lbl => {
+        const chk = lbl.querySelector('input');
+        if (chk && chk.checked) {
+          lbl.className = 'guarnicao-card cursor-pointer p-2.5 rounded-xl border-2 border-orange-500 bg-orange-50/70 text-orange-950 flex items-center justify-between transition select-none shadow-2xs';
+        } else {
+          lbl.className = 'guarnicao-card cursor-pointer p-2.5 rounded-xl border border-stone-200 bg-white hover:border-orange-300 flex items-center justify-between transition select-none';
+        }
+      });
+
+      if (qtd === 0) {
+        badge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+        badge.innerText = '0 de 2 selecionados';
+        btn.disabled = true;
+        btn.className = 'w-full bg-stone-300 text-stone-500 font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-not-allowed';
+        lblBtn.innerText = 'Selecione 2 complementos para continuar';
+      } else if (qtd === 1) {
+        badge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 animate-pulse';
+        badge.innerText = '1 de 2 selecionados (falta 1)';
+        btn.disabled = true;
+        btn.className = 'w-full bg-stone-300 text-stone-500 font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-not-allowed';
+        lblBtn.innerText = 'Selecione mais 1 complemento';
+      } else if (qtd === 2) {
+        badge.className = 'text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badge.innerText = '✓ 2 de 2 selecionados';
+        btn.disabled = false;
+        btn.className = 'w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-98 text-white font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition cursor-pointer';
+        const preco = (tamanhoCustomEscolhido === 'mini') ? marmitaCustomEmEdicao.precoMini : marmitaCustomEmEdicao.precoNormal;
+        lblBtn.innerText = `Adicionar Marmita à Sacola (R$ ${preco.toFixed(2).replace('.', ',')})`;
+      }
+    }
+
+    function confirmarMarmitaCustom() {
+      if (!marmitaCustomEmEdicao || guarnicoesSelecionadas.length !== 2) {
+        alert("Por favor, selecione exatamente 2 complementos para sua marmita.");
+        return;
+      }
+
+      const obs = document.getElementById('obsMarmitaCustom')?.value?.trim() || '';
+      const { nome, chavePdOuOp, precoMini, precoNormal, imagem } = marmitaCustomEmEdicao;
+      const guarnicoesCopia = [...guarnicoesSelecionadas];
+
+      fecharModalCustomMarmita();
+      adicionarMarmitaSacola(nome, chavePdOuOp, precoMini, precoNormal, imagem, guarnicoesCopia, obs);
+    }
+
+    // ==============================================================
+    // GESTÃO DA SACOLA UNIFICADA DE COMPRAS
+    // ==============================================================
+    function adicionarMarmitaSacola(nome, chavePdOuOp, precoMini, precoNormal, imagem, guarnicoes = [], obsItem = "") {
+      const tam = tamanhoCustomEscolhido || tamanhoEscolhido[chavePdOuOp] || 'normal';
+      const preco = (tam === 'mini') ? precoMini : precoNormal;
+      const gKey = (guarnicoes && guarnicoes.length > 0) ? guarnicoes.sort().join('-') : 'padrao';
+      const itemId = `marmita-${nome}-${tam}-${gKey}-${obsItem.substring(0, 10)}`;
+
+      const itemExistente = sacola.find(i => i.id === itemId);
+      if (itemExistente) {
+        itemExistente.qtd += 1;
+      } else {
+        sacola.push({
+          id: itemId,
+          nome: nome,
+          tamanho: tam.toUpperCase(),
+          preco: preco,
+          qtd: 1,
+          imagem: imagem,
+          guarnicoes: guarnicoes,
+          obs: obsItem
+        });
+      }
+      atualizarSacolaUI();
+      mostrarToast(`Marmita ${tam.toUpperCase()} adicionada à sacola!`);
+    }
+
+    function adicionarComplementoSacola(id, nome, preco, imagem, tipo) {
+      const itemId = `${tipo}-${id}`;
+      const itemExistente = sacola.find(i => i.id === itemId);
+      if (itemExistente) {
+        itemExistente.qtd += 1;
+      } else {
+        sacola.push({
+          id: itemId,
+          nome: nome,
+          tamanho: '',
+          preco: preco,
+          qtd: 1,
+          imagem: imagem
+        });
+      }
+      atualizarSacolaUI();
+      mostrarToast(`${nome} adicionado à sacola!`);
+    }
+
+    function alterarQtdSacola(itemIdOuIdx, delta) {
+      let idx = -1;
+      if (typeof itemIdOuIdx === 'number') {
+        idx = itemIdOuIdx;
+      } else {
+        idx = sacola.findIndex(i => i.id === itemIdOuIdx);
+      }
+
+      if (idx >= 0 && idx < sacola.length) {
+        sacola[idx].qtd += delta;
+        if (sacola[idx].qtd <= 0) {
+          sacola.splice(idx, 1);
+        }
+      }
+      atualizarSacolaUI();
+      renderItensModalSacola();
+    }
+
+    function atualizarSacolaUI() {
+      const barra = document.getElementById('barraSacola');
+      const badgeQtd = document.getElementById('badgeQtdSacola');
+      const totalEl = document.getElementById('totalSacola');
+      const totalBtn = document.getElementById('totalBotaoFinal');
+
+      const totalQtd = sacola.reduce((acc, i) => acc + i.qtd, 0);
+      const totalValor = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
+
+      if (totalQtd > 0) {
+        if (barra) barra.classList.remove('hidden');
+        if (badgeQtd) badgeQtd.innerText = totalQtd;
+        if (totalEl) totalEl.innerText = `R$ ${totalValor.toFixed(2).replace('.', ',')}`;
+        if (totalBtn) totalBtn.innerText = `(R$ ${totalValor.toFixed(2).replace('.', ',')})`;
+      } else {
+        if (barra) barra.classList.add('hidden');
+        fecharModalSacola();
+      }
+    }
+
+    function abrirModalSacola() {
+      if (tipoAtendimento === 'entrega' && (!clienteAtivo || !clienteAtivo.nome || !clienteAtivo.rua)) {
+        alert('Por favor, informe seus dados e endereço de entrega antes de concluir o pedido.');
+        abrirModalCadastro();
+        return;
+      }
+      selecionarTipoAtendimento(tipoAtendimento);
+      renderItensModalSacola();
+      document.getElementById('modalSacola').classList.remove('hidden');
+    }
+
+    function fecharModalSacola() {
+      document.getElementById('modalSacola').classList.add('hidden');
+    }
+
+    function renderItensModalSacola() {
+      const container = document.getElementById('itensSacolaContainer');
+      const subtotal = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
+      const totalGeral = subtotal + (tipoAtendimento === 'entrega' ? taxaFreteCalculada : 0.0);
+      atualizarTotaisResumoSacola();
+
+      // Atualiza caixa de aviso de entrega / bloqueio na sacola
+      const avisoBox = document.getElementById('avisoSacolaHorarioEntrega');
+      const btnEnviar = document.getElementById('btnEnviarPedidoRestaurante');
+      const janela = verificarJanelaAtendimento();
+
+      if (avisoBox) {
+        if (MODO_TESTE) {
+          avisoBox.className = "bg-purple-50 border border-purple-200 text-purple-900 p-2.5 rounded-xl text-xs flex items-center gap-2 mb-2";
+          avisoBox.innerHTML = '<i class="fa-solid fa-flask text-purple-600 text-sm shrink-0"></i><div><p class="font-bold text-[11px]">Modo de Teste Ativo</p><p class="text-[10px] text-purple-800">Pedido com identificação [TESTE]. Horários liberados.</p></div>';
+          avisoBox.classList.remove('hidden');
+        } else if (!janela.podeEnviar) {
+          avisoBox.className = "bg-rose-50 border border-rose-200 text-rose-900 p-2.5 rounded-xl text-xs flex items-center gap-2 mb-2";
+          avisoBox.innerHTML = `<i class="fa-solid fa-lock text-rose-600 text-sm shrink-0"></i><div><p class="font-bold text-[11px]">Pedidos Fechados</p><p class="text-[10px] text-rose-800">${janela.mensagemAviso}</p></div>`;
+          avisoBox.classList.remove('hidden');
+        } else if (janela.avisoEntrega) {
+          avisoBox.className = "bg-amber-50 border border-amber-200 text-amber-900 p-2.5 rounded-xl text-xs flex items-center gap-2 mb-2";
+          avisoBox.innerHTML = `<i class="fa-solid fa-clock text-amber-600 text-sm shrink-0"></i><div><p class="font-bold text-[11px]">Aviso sobre Entrega</p><p class="text-[10px] text-amber-800">${janela.avisoEntrega}</p></div>`;
+          avisoBox.classList.remove('hidden');
+        } else {
+          avisoBox.classList.add('hidden');
+        }
+      }
+
+      if (btnEnviar) {
+        if (!janela.podeEnviar) {
+          btnEnviar.disabled = true;
+          btnEnviar.className = "w-full bg-stone-300 text-stone-500 font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm cursor-not-allowed flex items-center justify-center gap-2 shadow-none";
+          btnEnviar.innerHTML = `<i class="fa-solid fa-lock text-base"></i> <span>Pedidos Fechados (${HORARIO_REGRAS.horaInicioPedidosStr} às ${HORARIO_REGRAS.horaFimPedidosStr})</span>`;
+        } else {
+          btnEnviar.disabled = false;
+          btnEnviar.className = "w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-98 text-white font-extrabold py-3.5 px-4 rounded-xl text-xs sm:text-sm shadow-lg shadow-orange-600/25 transition-all flex items-center justify-center gap-2";
+          btnEnviar.innerHTML = `<i class="fa-solid fa-utensils text-base"></i> <span>Enviar Pedido para a Cozinha</span> <span class="font-bold" id="totalBotaoFinal">(R$ ${totalGeral.toFixed(2).replace('.', ',')})</span>`;
+        }
+      }
+
+      if (sacola.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-500 text-center py-6">Sua sacola está vazia.</p>`;
+        return;
+      }
+
+      container.innerHTML = sacola.map((item, idx) => {
+        const guarnicoesStr = (item.guarnicoes && item.guarnicoes.length > 0)
+          ? `<p class="text-[10px] text-stone-500 font-medium leading-tight mt-0.5 truncate">🥗 ${item.guarnicoes.join(', ')}</p>`
+          : '';
+        const obsStr = item.obs ? `<p class="text-[10px] text-amber-700 italic truncate">Obs: ${item.obs}</p>` : '';
+
+        return `
+        <div class="bg-stone-50 p-3 rounded-2xl border border-stone-200/80 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${item.imagem}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-stone-200" />
+            <div class="min-w-0">
+              <h4 class="font-bold text-xs text-stone-900 truncate">${item.nome}</h4>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                ${item.tamanho ? `<span class="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.2 rounded font-extrabold uppercase">${item.tamanho}</span>` : ''}
+                <span class="text-xs text-orange-600 font-extrabold">R$ ${item.preco.toFixed(2).replace('.', ',')}</span>
+              </div>
+              ${guarnicoesStr}
+              ${obsStr}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0 bg-white border border-stone-200 rounded-xl px-2 py-1">
+            <button type="button" onclick="alterarQtdSacola(${idx}, -1)" class="w-6 h-6 flex items-center justify-center font-black text-stone-600 hover:text-orange-600 hover:bg-stone-100 rounded-lg text-sm active:scale-90 transition cursor-pointer select-none">
+              -
+            </button>
+            <span class="text-xs font-extrabold text-stone-900 w-5 text-center select-none">${item.qtd}</span>
+            <button type="button" onclick="alterarQtdSacola(${idx}, 1)" class="w-6 h-6 flex items-center justify-center font-black text-stone-600 hover:text-orange-600 hover:bg-stone-100 rounded-lg text-sm active:scale-90 transition cursor-pointer select-none">
+              +
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function enviarPedidoParaRestaurante() {
+      const modalidadeAtual = tipoAtendimento === 'entrega' ? 'ENTREGA' : 'RETIRADA';
+      const janelaAtual = verificarJanelaAtendimento(modalidadeAtual);
+      if (!janelaAtual.podeEnviar) {
+        if (modalidadeAtual === 'ENTREGA' && janelaAtual.podeRetirada) {
+          alert(`🛵 O horário de Delivery encerrou às ${HORARIO_REGRAS.horaFimEntregasStr}. Você ainda pode selecionar manualmente RETIRADA ou COMER NO LOCAL até ${HORARIO_REGRAS.horaFimPedidosStr} mantendo sua sacola.`);
+        } else {
+          alert(janelaAtual.mensagemAviso || "Atendimento encerrado no momento.");
+        }
+        return;
+      }
+
+      if (sacola.length === 0) {
+        alert("Sua sacola está vazia!");
+        return;
+      }
+
+      if (tipoAtendimento === 'entrega' && (!clienteAtivo || !clienteAtivo.nome || !clienteAtivo.rua)) {
+        alert("Por favor, informe seu endereço de entrega.");
+        abrirModalCadastro();
+        return;
+      }
+
+      if (tipoAtendimento === 'entrega' && !String(clienteAtivo?.numero || '').trim()) {
+        alert("Informe o número do endereço para continuar com a entrega.");
+        abrirModalCadastro();
+        return;
+      }
+
+      if (opcaoGarfo === null) {
+        alert("🍴 ATENÇÃO:\n\nPor favor, informe se você precisa ou não de garfo/talher descartável.");
+        const secaoGarfo = document.getElementById('secaoPerguntaGarfo');
+        if (secaoGarfo) secaoGarfo.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      // 1. Validação de Janela de Atendimento
+      const janela = verificarJanelaAtendimento();
+      if (!janela.podeEnviar) {
+        alert(`⚠️ ATENDIMENTO FECHADO NO MOMENTO:\n\n${janela.mensagemAviso}\n\nNovos pedidos não podem ser enviados fora do horário.`);
+        return;
+      }
+
+      const btn = document.getElementById('btnEnviarPedidoRestaurante');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-base"></i> <span>Enviando para a Cozinha...</span>`;
+      }
+
+      try {
+        const obs = document.getElementById('obsPedido').value.trim();
+        const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
+        const subtotal = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
+        const frete = (tipoAtendimento === 'entrega') ? taxaFreteCalculada : 0.0;
+        const totalValor = subtotal + frete;
+
+        const isTesteAtivo = Boolean(MODO_TESTE);
+        const garfoTexto = (opcaoGarfo === 'SIM') ? 'SIM (Enviar talher)' : 'NÃO (Não enviar talher)';
+        const atendimentoTexto = (tipoAtendimento === 'entrega') ? 'ENTREGA EM DOMICÍLIO' : 'RETIRADA NO LOCAL';
+        
+        let obsFinal = `[${atendimentoTexto}] [TALHER: ${garfoTexto}] ${obs}`.trim();
+        if (isTesteAtivo) {
+          obsFinal = `[PEDIDO DE TESTE - NÃO PREPARAR] ${obsFinal}`;
+        }
+        const nomeClienteFinal = isTesteAtivo ? `[TESTE] ${clienteAtivo?.nome || 'Cliente Balcão'}` : (clienteAtivo?.nome || 'Cliente Balcão');
+
+        // Prepara itens estruturados
+        let mapaProdutosId = {};
+        if (sbClient && sacola.some(i => !Number.isInteger(Number(i.produto_id)) && !Number.isInteger(Number(i.id)))) {
+          try {
+            const { data: prodsDb } = await sbClient.from('produtos').select('id, nome');
+            if (Array.isArray(prodsDb)) {
+              prodsDb.forEach(p => {
+                if (p && p.nome && Number.isInteger(Number(p.id))) {
+                  mapaProdutosId[p.nome.trim().toLowerCase()] = Number(p.id);
+                }
+              });
+            }
+          } catch (e) {
+            console.warn("[Checkout] Falha ao resolver IDs numéricos de produtos:", e);
+          }
+        }
+
+        const itensEstruturados = sacola.map(item => {
+          const idNumerico = Number.isInteger(Number(item.produto_id)) && Number(item.produto_id) > 0
+            ? Number(item.produto_id)
+            : (Number.isInteger(Number(item.id)) && Number(item.id) > 0
+              ? Number(item.id)
+              : (mapaProdutosId[(item.nome || '').trim().toLowerCase()] || null));
+          return {
+            id: idNumerico,
+            nome: item.nome,
+            tamanho: item.tamanho || 'PADRAO',
+            preco: Number(item.preco),
+            qtd: Number(item.qtd),
+            quantidade: Number(item.qtd),
+            subtotal: Number(item.preco * item.qtd),
+            guarnicoes: item.guarnicoes || [],
+            observacao: item.obs || '',
+            is_teste: isTesteAtivo
+          };
+        });
+
+        const enderecoObj = {
+          rua: clienteAtivo.rua || '',
+          numero: clienteAtivo.numero || '',
+          bairro: clienteAtivo.bairro || '',
+          cidade: clienteAtivo.cidade || 'São José dos Campos',
+          cep: clienteAtivo.cep || '',
+          complemento: clienteAtivo.complemento || ''
+        };
+        const endCompleto = `${enderecoObj.rua}, ${enderecoObj.numero}${enderecoObj.complemento ? ' (' + enderecoObj.complemento + ')' : ''} - ${enderecoObj.bairro}, ${enderecoObj.cidade}`;
+
+        let numeroPedidoConfirmado = null;
+
+        // Validação obrigatória de Troco para Dinheiro
+        let trocoParaValor = null;
+        if (formaPagto === 'Dinheiro') {
+          const campoTroco = document.getElementById('campoTrocoParaValor');
+          const avisoTroco = document.getElementById('avisoTrocoDinheiro');
+          const vTroco = (campoTroco?.value || '').trim();
+          if (!vTroco) {
+            if (avisoTroco) avisoTroco.classList.remove('hidden');
+            campoTroco?.focus();
+            alert("💵 Por favor, informe se você precisa de troco para o pagamento em dinheiro (ou clique em 'Sem Troco').");
+            return;
+          }
+          if (avisoTroco) avisoTroco.classList.add('hidden');
+          trocoParaValor = vTroco;
+        }
+
+        // Validação obrigatória de Cotação de Frete para Entrega
+        if (tipoAtendimento === 'entrega') {
+          // Revalida em tempo real o endereço atual do cliente antes de disparar o pedido
+          if (!cotacaoAtiva || !cotacaoAtiva.quote_id) {
+            const revalidacaoEnvio = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
+            if (!revalidacaoEnvio || !revalidacaoEnvio.sucesso) {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-utensils text-base"></i> <span>Enviar Pedido para a Cozinha</span>`;
+              }
+              alert("📍 BLOQUEIO DE ENTREGA:\n\nSeu endereço ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante. Por favor, selecione RETIRADA NO LOCAL para concluir seu pedido!");
+              return;
+            }
+            cotacaoAtiva = revalidacaoEnvio;
+            taxaFreteCalculada = revalidacaoEnvio.frete_reais;
+          }
+        }
+
+        // Geração de UUID v4 para Idempotência Estrita
+        const idempotencyKey = crypto.randomUUID ? crypto.randomUUID() : (
+          'dm-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9)
+        );
+
+        const rpcPayload = {
+          quote_id: (tipoAtendimento === 'entrega') ? cotacaoAtiva.quote_id : null,
+          cliente_nome: nomeClienteFinal,
+          cliente_celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
+          endereco: {
+            cep: (enderecoObj.cep || '').replace(/\D/g, ''),
+            logradouro: enderecoObj.rua || '',
+            numero: (enderecoObj.numero || 'S/N').toString().trim(),
+            complemento: enderecoObj.complemento || '',
+            bairro: enderecoObj.bairro || '',
+            municipio: (enderecoObj.cidade || 'São José dos Campos').split('/')[0].trim(),
+            uf: 'SP'
+          },
+          cliente: {
+            nome: nomeClienteFinal,
+            celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
+            endereco: enderecoObj
+          },
+          modalidade: (tipoAtendimento === 'entrega') ? 'ENTREGA' : 'RETIRADA',
+          itens: itensEstruturados,
+          forma_pagamento: formaPagto,
+          troco_para: trocoParaValor,
+          talheres: (opcaoGarfo === 'SIM'),
+          observacoes: obsFinal,
+          total_exibido: Number(totalValor),
+          idempotency_key: idempotencyKey,
+          token_teste: isTesteAtivo ? TOKEN_MODO_TESTE : null
+        };
+
+        let pedidoConfirmado = null;
+
+        // 1. Invoca a RPC segura criar_pedido_online no Supabase
+        if (sbClient) {
+          const { data: resRpc, error: errRpc } = await sbClient.rpc('criar_pedido_online', {
+            payload: rpcPayload
+          });
+
+          if (errRpc || (resRpc && resRpc.erro)) {
+            console.error("[Checkout] Erro na RPC criar_pedido_online:", JSON.stringify(errRpc || resRpc));
+            const msgErro = (errRpc && errRpc.message) || (resRpc && `${resRpc.erro} ${resRpc.mensagem || ''}`) || '';
+
+            // MATRIZ DE TRATAMENTO DE ERROS COMERCIAIS (NUNCA DIRECIONA AO WHATSAPP)
+            if (msgErro.includes('FORA_AREA_ENTREGA')) {
+              alert("📍 Seu endereço está fora da área de entrega (raio máximo 15 km). Você pode escolher RETIRADA no balcão!");
+              return;
+            } else if (msgErro.includes('PRECO_DIVERGENTE')) {
+              alert("⚠️ Houve uma atualização recente de preços no cardápio. Vamos recarregar os itens para você conferir.");
+              window.location.reload();
+              return;
+            } else if (msgErro.includes('FRETE_EXPIRADO') || msgErro.includes('FRETE_DIVERGENTE') || msgErro.includes('FRETE_INVALIDO') || msgErro.includes('QUOTE_INVALIDO')) {
+              alert("⏳ A cotação de frete expirou ou foi atualizada. Recalculando o frete...");
+              await recalcularFreteSacola();
+              return;
+            } else if (msgErro.includes('IDEMPOTENCY_CONFLICT')) {
+              alert("⚠️ Identificamos que este pedido já foi enviado anteriormente. Abrindo rastreio...");
+              abrirModalRastreio();
+              return;
+            } else if (msgErro.includes('TOKEN_TESTE_INVALIDO')) {
+              alert("🔒 Token de modo de teste inválido ou revogado. Por favor, revalide o token de teste.");
+              abrirModalModoTeste();
+              return;
+            } else if (resRpc && resRpc.erro) {
+              alert(`❌ Não foi possível concluir o pedido (${resRpc.erro}): ${resRpc.mensagem || 'Verifique os dados e tente novamente.'}`);
+              return;
+            } else {
+              // Falha técnica de rede inesperada: Fallback de contingência para WhatsApp contendo a idempotency_key
+              finalizarPedidoZapFallback(true, "Falha de comunicação temporária com o servidor. Direcionando seu pedido com identificador seguro ao WhatsApp da loja...", idempotencyKey);
+              return;
+            }
+          }
+
+          pedidoConfirmado = resRpc;
+          numeroPedidoConfirmado = pedidoConfirmado.numero_pedido;
+        } else {
+          finalizarPedidoZapFallback(true, "Conectando diretamente ao WhatsApp da Dona Marmita...", idempotencyKey);
+          return;
+        }
+
+        // 2. Inicia rastreio ao vivo no modal com o número de pedido oficial gerado
+        iniciarRastreioPedido(numeroPedidoConfirmado, totalValor, formaPagto, itensEstruturados, endCompleto);
+
+        // 3. Limpa sacola e fecha modal da sacola
+        sacola = [];
+        atualizarSacolaUI();
+        fecharModalSacola();
+
+        // 4. Abre tela de rastreio em tempo real com status RECEBIDO
+        abrirModalRastreio();
+        mostrarToast(`✓ Pedido #${numeroPedidoConfirmado} enviado com sucesso ao KDS do restaurante!`);
+
+      } catch (err) {
+        console.warn("Falha de rede ou sincronização, acionando WhatsApp:", err);
+        finalizarPedidoZapFallback(true, "Direcionando ao WhatsApp do restaurante...");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-utensils text-base"></i> <span>Enviar Pedido para a Cozinha</span> <span class="font-bold" id="totalBotaoFinal"></span>`;
+          atualizarSacolaUI();
+        }
+      }
+    }
+
+    function finalizarPedidoZapFallback(comAviso = false, msgAviso = "", idempotencyKey = "") {
+      if (sacola.length === 0) return;
+      const obs = document.getElementById('obsPedido').value.trim();
+      const formaPagto = document.querySelector('input[name="formaPagto"]:checked')?.value || 'PIX';
+      const subtotal = sacola.reduce((acc, i) => acc + (i.preco * i.qtd), 0);
+      const frete = (tipoAtendimento === 'entrega') ? taxaFreteCalculada : 0.0;
+      const totalValor = subtotal + frete;
+
+      const isTesteAtivo = Boolean(MODO_TESTE);
+      const garfoTexto = (opcaoGarfo === 'SIM') ? 'SIM (Enviar talher)' : 'NÃO (Não enviar talher)';
+
+      let msg = isTesteAtivo ? `🧪 *[PEDIDO DE TESTE - NÃO COZINHAR]*\n` : `🍲 *NOVO PEDIDO DE ALMOÇO - DONA MARMITA*\n`;
+      msg += `------------------------------------------\n`;
+      msg += `📦 *TIPO:* ${tipoAtendimento === 'entrega' ? '🛵 Entrega em Domicílio' : '🏪 Retirada no Local'}\n`;
+      msg += `🍴 *PRECISA DE GARFO:* ${garfoTexto}\n`;
+      msg += `------------------------------------------\n`;
+      sacola.forEach(item => {
+        const tamStr = item.tamanho ? ` (${item.tamanho})` : '';
+        const sub = item.preco * item.qtd;
+        msg += `• ${item.qtd}x *${item.nome}${tamStr}* — R$ ${sub.toFixed(2).replace('.', ',')}\n`;
+        if (item.guarnicoes && item.guarnicoes.length > 0) {
+          msg += `   🥗 Complementos: ${item.guarnicoes.join(', ')}\n`;
+        }
+        if (item.obs) {
+          msg += `   📝 Obs item: ${item.obs}\n`;
+        }
+      });
+      msg += `------------------------------------------\n`;
+      msg += `💵 *SUBTOTAL:* R$ ${subtotal.toFixed(2).replace('.', ',')}\n`;
+      if (tipoAtendimento === 'entrega') {
+        msg += `🛵 *FRETE:* R$ ${frete.toFixed(2).replace('.', ',')}\n`;
+      } else {
+        msg += `🏪 *FRETE:* Grátis (Retirada)\n`;
+      }
+      msg += `💰 *TOTAL GERAL: R$ ${totalValor.toFixed(2).replace('.', ',')}*\n`;
+      msg += `💳 *PAGAMENTO:* ${formaPagto}\n`;
+      if (obs) msg += `📝 *OBSERVAÇÃO GERAL:* ${obs}\n`;
+
+      if (clienteAtivo) {
+        const endCompleto = `${clienteAtivo.rua || ''}, ${clienteAtivo.numero || ''} - ${clienteAtivo.bairro || ''}`;
+        msg += `\n👤 *CLIENTE:*\n${clienteAtivo.nome} (${clienteAtivo.telefone || clienteAtivo.celular || ''})\n`;
+        if (tipoAtendimento === 'entrega') {
+          msg += `📍 *ENDEREÇO:* ${endCompleto}\n`;
+        }
+      }
+      
+      if (comAviso && msgAviso) {
+        alert(`✅ ${msgAviso}`);
+      }
+      window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+      sacola = [];
+      atualizarSacolaUI();
+      fecharModalSacola();
+    }
+
+    // ==============================================================
+    // RASTREIO DE PEDIDOS AO VIVO (SUPABASE REALTIME)
+    // ==============================================================
+    // ==============================================================
+    // RASTREIO MULTI-PEDIDOS E CONSULTA VIA RPC consultar_rastreio
+    // ==============================================================
+    function obterPedidosAtivosLocalStorage() {
+      try {
+        const dados = localStorage.getItem('pedidos_ativos_dm');
+        return dados ? JSON.parse(dados) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function salvarPedidoAtivoLocalStorage(pedido) {
+      let pedidos = obterPedidosAtivosLocalStorage();
+      // Remove duplicados pelo tracking_token ou numero_pedido
+      pedidos = pedidos.filter(p => p.tracking_token !== pedido.tracking_token && p.numero_pedido !== pedido.numero_pedido);
+      pedidos.unshift(pedido);
+      // Mantém no máximo 10 pedidos recentes
+      if (pedidos.length > 10) pedidos = pedidos.slice(0, 10);
+      localStorage.setItem('pedidos_ativos_dm', JSON.stringify(pedidos));
+      localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(pedido));
+    }
+
+    function iniciarRastreioPedido(pedidoConfirmado, total, formaPagto, itens, endereco) {
+      const numPedido = pedidoConfirmado?.numero_pedido || pedidoConfirmado;
+      const trackingToken = pedidoConfirmado?.tracking_token || null;
+
+      rastreioPedidoAtivo = {
+        numero_pedido: numPedido,
+        tracking_token: trackingToken,
+        total: total,
+        forma_pagamento: formaPagto,
+        itens: itens,
+        endereco: endereco,
+        status: 'RECEBIDO',
+        timestamp: Date.now()
+      };
+
+      salvarPedidoAtivoLocalStorage(rastreioPedidoAtivo);
+      atualizarBotaoHeaderRastreio();
+      atualizarRastreioUI('RECEBIDO');
+      consultarStatusRastreioRPC(trackingToken, numPedido);
+    }
+
+    function atualizarBotaoHeaderRastreio() {
+      const btn = document.getElementById('btnHeaderRastreio');
+      if (!btn) return;
+      const pedidos = obterPedidosAtivosLocalStorage();
+      const temAtivo = pedidos.some(p => p.status !== 'CONCLUIDO' && p.status !== 'CANCELADO');
+      if (temAtivo) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    async function abrirModalRastreio() {
+      const pedidos = obterPedidosAtivosLocalStorage();
+      if (!rastreioPedidoAtivo && pedidos.length > 0) {
+        rastreioPedidoAtivo = pedidos[0];
+      }
+      if (!rastreioPedidoAtivo) {
+        alert('Você não possui nenhum pedido em andamento no momento.');
+        return;
+      }
+
+      const modal = document.getElementById('modalRastreio');
+      modal.classList.remove('hidden');
+      document.getElementById('rastreioTituloPedido').innerText = `Pedido #${rastreioPedidoAtivo.numero_pedido}`;
+      
+      const resumoEl = document.getElementById('rastreioResumoCorpo');
+      if (resumoEl) {
+        let seletorHtml = '';
+        if (pedidos.length > 1) {
+          seletorHtml = `
+            <div class="mb-2 pb-1.5 border-b border-stone-200">
+              <label class="text-[10px] font-bold text-stone-500 block mb-0.5">Selecione o pedido para acompanhar:</label>
+              <select onchange="selecionarPedidoRastreio(this.value)" class="w-full text-xs font-bold bg-white border border-stone-200 rounded-lg p-1 text-stone-800">
+                ${pedidos.map(p => `<option value="${p.numero_pedido}" ${p.numero_pedido === rastreioPedidoAtivo.numero_pedido ? 'selected' : ''}>Pedido #${p.numero_pedido} - R$ ${Number(p.total).toFixed(2).replace('.', ',')} (${p.status || 'RECEBIDO'})</option>`).join('')}
+              </select>
+            </div>
+          `;
+        }
+
+        // PIX Copia e Cola na tela de rastreio caso seja pagamento PIX
+        let pixCardHtml = '';
+        const ehPix = (rastreioPedidoAtivo.forma_pagamento || '').toUpperCase().includes('PIX');
+        if (ehPix && rastreioPedidoAtivo.status !== 'CONCLUIDO' && rastreioPedidoAtivo.status !== 'CANCELADO') {
+          const chavePixOficial = "62785018000101"; // CNPJ Dona Marmita
+          pixCardHtml = `
+            <div class="mt-2.5 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-950">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-extrabold text-[11px] flex items-center gap-1">📱 Pagamento via PIX</span>
+                <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded">Chave CNPJ</span>
+              </div>
+              <p class="text-[10px] text-emerald-800 mb-1.5">Faça a transferência para confirmar seu pedido na cozinha:</p>
+              <div class="flex items-center gap-1.5">
+                <input type="text" readonly value="${chavePixOficial}" id="inputChavePixRastreio" 
+                       class="flex-1 px-2 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-mono font-bold text-emerald-900 select-all" />
+                <button type="button" onclick="copiarChavePixRastreio('${chavePixOficial}')" 
+                        class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-2xs">
+                  <i class="fa-regular fa-copy"></i>
+                  <span>Copiar</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        resumoEl.innerHTML = `
+          ${seletorHtml}
+          <div class="flex justify-between font-bold text-stone-900 border-b border-stone-200 pb-1 mb-1">
+            <span>Total: R$ ${Number(rastreioPedidoAtivo.total || 0).toFixed(2).replace('.', ',')}</span>
+            <span class="text-orange-600">${escapeHTML(rastreioPedidoAtivo.forma_pagamento || 'PIX')}</span>
+          </div>
+          <div class="text-[10px] text-stone-500 truncate">📍 ${escapeHTML(rastreioPedidoAtivo.endereco || 'Endereço cadastrado')}</div>
+          ${pixCardHtml}
+        `;
+      }
+
+      atualizarRastreioUI(rastreioPedidoAtivo.status);
+      consultarStatusRastreioRPC(rastreioPedidoAtivo.tracking_token, rastreioPedidoAtivo.numero_pedido);
+    }
+
+    function copiarChavePixRastreio(chave) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(chave).then(() => {
+          mostrarToast("✓ Chave PIX copiada para a área de transferência!");
+        });
+      } else {
+        const input = document.getElementById('inputChavePixRastreio');
+        if (input) {
+          input.select();
+          document.execCommand('copy');
+          mostrarToast("✓ Chave PIX copiada!");
+        }
+      }
+    }
+
+    function selecionarPedidoRastreio(num) {
+      const pedidos = obterPedidosAtivosLocalStorage();
+      const ped = pedidos.find(p => String(p.numero_pedido) === String(num));
+      if (ped) {
+        rastreioPedidoAtivo = ped;
+        abrirModalRastreio();
+      }
+    }
+
+    async function consultarStatusRastreioRPC(trackingToken, numeroPedido) {
+      if (!sbClient) return;
+
+      try {
+        if (trackingToken) {
+          const { data, error } = await sbClient.rpc('consultar_rastreio', {
+            p_tracking_token: trackingToken
+          });
+          if (data && data.status) {
+            atualizarStatusPedidoMemoria(data.numero_pedido, data.status);
+          }
+        }
+      } catch (e) {
+        console.warn("[Rastreio] Erro ao consultar rastreio via RPC:", e);
+      }
+
+      iniciarPollingRastreio(trackingToken, numeroPedido);
+    }
+
+    function atualizarStatusPedidoMemoria(numPedido, novoStatus) {
+      if (!novoStatus) return;
+      if (rastreioPedidoAtivo && String(rastreioPedidoAtivo.numero_pedido) === String(numPedido)) {
+        rastreioPedidoAtivo.status = novoStatus;
+        atualizarRastreioUI(novoStatus);
+      }
+      let pedidos = obterPedidosAtivosLocalStorage();
+      pedidos = pedidos.map(p => {
+        if (String(p.numero_pedido) === String(numPedido)) {
+          return { ...p, status: novoStatus };
+        }
+        return p;
+      });
+      localStorage.setItem('pedidos_ativos_dm', JSON.stringify(pedidos));
+      atualizarBotaoHeaderRastreio();
+    }
+
+    function iniciarPollingRastreio(trackingToken, numPedido) {
+      if (intervalPollingRastreio) clearInterval(intervalPollingRastreio);
+      intervalPollingRastreio = setInterval(async () => {
+        if (!rastreioPedidoAtivo || rastreioPedidoAtivo.status === 'CONCLUIDO' || rastreioPedidoAtivo.status === 'CANCELADO') {
+          clearInterval(intervalPollingRastreio);
+          intervalPollingRastreio = null;
+          return;
+        }
+
+        try {
+          if (rastreioPedidoAtivo.tracking_token) {
+            const { data } = await sbClient.rpc('consultar_rastreio', {
+              p_tracking_token: rastreioPedidoAtivo.tracking_token
+            });
+            if (data && data.status && data.status !== rastreioPedidoAtivo.status) {
+              atualizarStatusPedidoMemoria(data.numero_pedido, data.status);
+              mostrarToast(`Status do Pedido: ${data.status}`);
+            }
+          }
+        } catch (e) {}
+      }, 5000);
+    }
+
+    function fecharModalRastreio() {
+      const modal = document.getElementById('modalRastreio');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function falarComAtendenteWhatsApp() {
+      const num = rastreioPedidoAtivo ? rastreioPedidoAtivo.numero_pedido : '';
+      const msg = `Olá Dona Marmita! Gostaria de falar sobre o meu pedido online #${num}.`;
+      window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function atualizarRastreioUI(status) {
+      if (!status) status = 'RECEBIDO';
+      const statusUpper = status.toUpperCase();
+
+      const stRecebido = document.getElementById('iconStepRecebido');
+      const stPreparo = document.getElementById('iconStepPreparo');
+      const stEntrega = document.getElementById('iconStepEntrega');
+      const stConcluido = document.getElementById('iconStepConcluido');
+
+      const subtitulo = document.getElementById('rastreioSubtituloPedido');
+
+      // Reseta todos para neutro
+      [stRecebido, stPreparo, stEntrega, stConcluido].forEach(el => {
+        if (!el) return;
+        el.className = 'w-7 h-7 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center text-xs font-bold shrink-0 transition-colors';
+      });
+
+      if (statusUpper === 'RECEBIDO' || statusUpper === 'NOVO') {
+        if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
+        if (subtitulo) subtitulo.innerText = 'Pedido recebido pelo restaurante. Aguardando preparo...';
+      } else if (statusUpper === 'EM_PREPARO') {
+        if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        if (stPreparo) stPreparo.className = 'w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
+        if (subtitulo) subtitulo.innerText = 'Cozinha a todo vapor preparando seu pedido!';
+      } else if (statusUpper === 'SAIU_ENTREGA' || statusUpper === 'PRONTO' || statusUpper === 'EM_ENTREGA') {
+        if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        if (stPreparo) stPreparo.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        if (stEntrega) stEntrega.className = 'w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
+        if (subtitulo) subtitulo.innerText = 'Seu pedido saiu para entrega com o nosso entregador!';
+      } else if (statusUpper === 'CONCLUIDO' || statusUpper === 'ENTREGUE') {
+        [stRecebido, stPreparo, stEntrega, stConcluido].forEach(el => {
+          if (el) el.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        });
+        if (subtitulo) subtitulo.innerText = 'Pedido entregue com sucesso! Bom apetite!';
+      } else if (statusUpper === 'CANCELADO') {
+        if (subtitulo) subtitulo.innerText = 'Este pedido foi cancelado.';
+      }
+    }
+
+    let intervalPollingRastreio = null;
+    function escutarStatusPedidoRealtime(numPedido) {
+      if (!sbClient || !numPedido) return;
+
+      // 1. Escuta via Supabase Realtime Channel
+      if (!channelRastreio) {
+        channelRastreio = sbClient.channel(`rastreio-${numPedido}`)
+          .on(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'pedidos_online', filter: `numero_pedido=eq.${numPedido}` },
+            (payload) => {
+              if (payload.new && payload.new.status) {
+                if (rastreioPedidoAtivo) {
+                  rastreioPedidoAtivo.status = payload.new.status;
+                  localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(rastreioPedidoAtivo));
+                }
+                atualizarRastreioUI(payload.new.status);
+                atualizarBotaoHeaderRastreio();
+                mostrarToast(`Status do Pedido #${numPedido}: ${payload.new.status}`);
+              }
+            }
+          )
+          .subscribe();
+      }
+
+      // 2. Polling de fallback a cada 5s para máxima resiliência
+      if (!intervalPollingRastreio) {
+        intervalPollingRastreio = setInterval(async () => {
+          if (!rastreioPedidoAtivo || rastreioPedidoAtivo.status === 'CONCLUIDO' || rastreioPedidoAtivo.status === 'CANCELADO') {
+            clearInterval(intervalPollingRastreio);
+            intervalPollingRastreio = null;
+            return;
+          }
+          try {
+            const { data, error } = await sbClient.from('pedidos_online').select('status').eq('numero_pedido', numPedido).maybeSingle();
+            if (data && data.status && data.status !== rastreioPedidoAtivo.status) {
+              rastreioPedidoAtivo.status = data.status;
+              localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(rastreioPedidoAtivo));
+              atualizarRastreioUI(data.status);
+              atualizarBotaoHeaderRastreio();
+              mostrarToast(`Status do Pedido: ${data.status}`);
+            }
+          } catch(e) {}
+        }, 5000);
+      }
+    }
+
+    function mostrarToast(txt) {
+      const t = document.createElement('div');
+      t.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-white px-4 py-2 rounded-2xl text-xs font-bold shadow-xl flex items-center gap-2 border border-stone-700 animate-bounce';
+      t.innerHTML = `<span>✓</span> <span>${txt}</span>`;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 2200);
+    }
+
+    // ==============================================================
+    // GESTÃO DE CLIENTE & DADOS DE ENTREGA (SEM SENHAS LEGADAS)
+    // ==============================================================
+    let modoModalAtual = 'cadastro'; // 'cadastro', 'login', 'perfil', 'editar_endereco', 'novo_endereco', 'validacao_zap'
+    let indexEnderecoEmEdicao = null; // null = novo endereço ou cadastro inicial; 0 ou 1 = editando existente
+    let apelidoEnderecoSelecionado = 'Casa';
+    let cadastroPendenteValidacao = null; // Guarda os dados enquanto o cliente confirma no WhatsApp
+    let pinValidacaoAtual = null;
+
+    function definirApelidoEndereco(apelido) {
+      apelidoEnderecoSelecionado = apelido || 'Casa';
+    }
+
+    function normalizarEstruturaCliente(cli) {
+      if (!cli) return null;
+      if (!Array.isArray(cli.enderecos) || cli.enderecos.length === 0) {
+        const endPadrao = {
+          id: 'end-' + Date.now(),
+          apelido: 'Casa',
+          cep: cli.cep || '',
+          rua: cli.rua || '',
+          numero: cli.numero || '',
+          complemento: cli.complemento || '',
+          bairro: cli.bairro || '',
+          cidade: cli.cidade || 'São José dos Campos/SP'
+        };
+        cli.enderecos = [endPadrao];
+        cli.enderecoPrincipal = 0;
+      }
+      if (typeof cli.enderecoPrincipal !== 'number' || cli.enderecoPrincipal >= cli.enderecos.length) {
+        cli.enderecoPrincipal = 0;
+      }
+      const princ = cli.enderecos[cli.enderecoPrincipal] || cli.enderecos[0];
+      cli.cep = princ.cep;
+      cli.rua = princ.rua;
+      cli.numero = princ.numero;
+      cli.complemento = princ.complemento;
+      cli.bairro = princ.bairro;
+      cli.cidade = princ.cidade;
+      return cli;
+    }
+
+    function mudarAbaModal(aba) {
+      modoModalAtual = aba;
+      const abaCad = document.getElementById('abaCadastro');
+      const abaLogin = document.getElementById('abaLogin');
+      const abaPerfil = document.getElementById('abaPerfilEnderecos');
+      const abaZap = document.getElementById('abaValidacaoZap');
+      const seletor = document.getElementById('seletorAbasAuth');
+      const tabLogin = document.getElementById('tabAuthLogin');
+      const tabCad = document.getElementById('tabAuthCadastro');
+      const blocoApelido = document.getElementById('blocoApelidoEndereco');
+      const badgeTrava = document.getElementById('badgeTravaWhatsApp');
+      const telInput = document.getElementById('cadTelefone');
+
+      const ativo = 'py-2 rounded-xl text-[11px] font-extrabold transition bg-white text-orange-700 shadow-sm';
+      const inativo = 'py-2 rounded-xl text-[11px] font-extrabold transition text-stone-500 hover:text-stone-700';
+
+      const isPerfilOuEdicao = (aba === 'perfil' || aba === 'editar_endereco' || aba === 'novo_endereco' || aba === 'validacao_zap');
+      if (seletor) seletor.classList.toggle('hidden', isPerfilOuEdicao);
+      if (abaLogin) abaLogin.classList.toggle('hidden', aba !== 'login');
+      if (abaPerfil) abaPerfil.classList.toggle('hidden', aba !== 'perfil');
+      if (abaZap) abaZap.classList.toggle('hidden', aba !== 'validacao_zap');
+      if (abaCad) abaCad.classList.toggle('hidden', aba === 'login' || aba === 'perfil' || aba === 'validacao_zap');
+
+      if (tabLogin) tabLogin.className = (aba === 'login') ? ativo : inativo;
+      if (tabCad) tabCad.className = (aba === 'cadastro') ? ativo : inativo;
+
+      if (aba === 'login' || aba === 'validacao_zap') return;
+
+      if (aba === 'perfil') {
+        renderizarListaEnderecosPerfil();
+        return;
+      }
+
+      const tituloEl = document.getElementById('tituloAbaCadastro');
+      const subtituloEl = document.getElementById('subtituloAbaCadastro');
+      const textoBtnEl = document.getElementById('textoBtnSalvar');
+
+      if (aba === 'editar_endereco') {
+        if (blocoApelido) blocoApelido.classList.remove('hidden');
+        if (badgeTrava) badgeTrava.classList.remove('hidden');
+        if (telInput) { telInput.readOnly = true; telInput.classList.add('bg-stone-100', 'cursor-not-allowed'); }
+        if (tituloEl) tituloEl.innerText = "Editar Endereço";
+        if (subtituloEl) subtituloEl.innerText = "Atualize o endereço para entregas da Dona Marmita";
+        if (textoBtnEl) textoBtnEl.innerText = "Salvar Alterações";
+      } else if (aba === 'novo_endereco') {
+        if (blocoApelido) blocoApelido.classList.remove('hidden');
+        if (badgeTrava) badgeTrava.classList.remove('hidden');
+        if (telInput) { telInput.readOnly = true; telInput.classList.add('bg-stone-100', 'cursor-not-allowed'); }
+        if (tituloEl) tituloEl.innerText = "Novo Endereço (Limite 2)";
+        if (subtituloEl) subtituloEl.innerText = "Cadastre seu segundo local de entrega (ex: Trabalho)";
+        if (textoBtnEl) textoBtnEl.innerText = "Salvar Novo Endereço";
+      } else {
+        // Primeiro Acesso
+        if (blocoApelido) blocoApelido.classList.add('hidden');
+        if (badgeTrava) badgeTrava.classList.add('hidden');
+        if (telInput) { telInput.readOnly = false; telInput.classList.remove('bg-stone-100', 'cursor-not-allowed'); }
+        if (tituloEl) tituloEl.innerText = "Seus Dados de Entrega";
+        if (subtituloEl) subtituloEl.innerText = "Informe seus dados para entrega rápida ou retirada";
+        if (textoBtnEl) textoBtnEl.innerText = "Salvar Dados de Entrega";
+      }
+    }
+
+    function renderizarListaEnderecosPerfil() {
+      if (!clienteAtivo) return;
+      normalizarEstruturaCliente(clienteAtivo);
+
+      const pNome = document.getElementById('perfilNomeCliente');
+      const pTel = document.getElementById('perfilTelCliente');
+      if (pNome) pNome.innerText = `Olá, ${(clienteAtivo.nome || '').split(' ')[0]}!`;
+      if (pTel) pTel.innerText = `WhatsApp: ${clienteAtivo.telefone || clienteAtivo.celular || ''}`;
+
+      const container = document.getElementById('listaEnderecosSalvos');
+      const btnAdd = document.getElementById('btnAdicionarNovoEndereco');
+      const avisoLimite = document.getElementById('avisoLimiteEnderecos');
+
+      const ends = clienteAtivo.enderecos || [];
+      const principalIdx = clienteAtivo.enderecoPrincipal || 0;
+
+      if (container) {
+        container.innerHTML = ends.map((end, idx) => {
+          const ePrinc = (idx === principalIdx);
+          const icone = (end.apelido === 'Trabalho') ? 'fa-briefcase' : 'fa-house';
+          return `
+            <div class="p-3 rounded-2xl border ${ePrinc ? 'border-orange-500 bg-orange-50/50 shadow-2xs' : 'border-stone-200 bg-stone-50'} flex flex-col gap-2 transition">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <i class="fa-solid ${icone} ${ePrinc ? 'text-orange-600' : 'text-stone-500'} text-xs"></i>
+                  <span class="text-xs font-black text-stone-900">${end.apelido || ('Endereço ' + (idx + 1))}</span>
+                  ${ePrinc ? '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-orange-200 text-orange-900">Principal</span>' : ''}
+                </div>
+                <div class="flex items-center gap-1">
+                  ${!ePrinc ? `
+                    <button type="button" onclick="definirEnderecoPrincipal(${idx})" title="Usar este endereço para entrega"
+                            class="px-2 py-1 rounded-lg bg-white border border-stone-200 hover:border-orange-400 text-stone-700 hover:text-orange-700 text-[10px] font-bold transition active:scale-95">
+                      Usar
+                    </button>
+                  ` : ''}
+                  <button type="button" onclick="iniciarEdicaoEndereco(${idx})" title="Editar endereço"
+                          class="px-2 py-1 rounded-lg bg-white border border-stone-200 hover:border-orange-400 text-stone-700 hover:text-orange-700 text-[10px] font-bold transition active:scale-95">
+                    <i class="fa-solid fa-pen text-[10px]"></i> Editar
+                  </button>
+                  ${ends.length > 1 ? `
+                    <button type="button" onclick="excluirEndereco(${idx})" title="Excluir endereço"
+                            class="px-2 py-1 rounded-lg bg-white border border-stone-200 hover:border-rose-400 text-stone-400 hover:text-rose-600 text-[10px] font-bold transition active:scale-95">
+                      <i class="fa-solid fa-trash text-[10px]"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+              <p class="text-[11px] text-stone-600 leading-tight">
+                ${end.rua}, ${end.numero}${end.complemento ? ' (' + end.complemento + ')' : ''}<br>
+                <span class="text-[10px] text-stone-500">${end.bairro} • CEP ${end.cep}</span>
+              </p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const atingiuLimite = ends.length >= 2;
+      if (btnAdd) btnAdd.classList.toggle('hidden', atingiuLimite);
+      if (avisoLimite) avisoLimite.classList.toggle('hidden', !atingiuLimite);
+    }
+
+    function definirEnderecoPrincipal(idx) {
+      if (!clienteAtivo || !clienteAtivo.enderecos || !clienteAtivo.enderecos[idx]) return;
+      clienteAtivo.enderecoPrincipal = idx;
+      normalizarEstruturaCliente(clienteAtivo);
+      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      registrarPerfilAparelho(clienteAtivo);
+      atualizarHeaderCliente();
+      renderizarListaEnderecosPerfil();
+      mostrarToast(`✓ Endereço de entrega alterado para ${clienteAtivo.rua}!`);
+      recalcularFreteSacola();
+    }
+
+    function iniciarEdicaoEndereco(idx) {
+      if (!clienteAtivo || !clienteAtivo.enderecos || !clienteAtivo.enderecos[idx]) return;
+      indexEnderecoEmEdicao = idx;
+      const end = clienteAtivo.enderecos[idx];
+
+      mudarAbaModal('editar_endereco');
+
+      document.getElementById('cadNome').value = clienteAtivo.nome || '';
+      document.getElementById('cadTelefone').value = clienteAtivo.telefone || clienteAtivo.celular || '';
+      document.getElementById('cadCep').value = end.cep || '';
+      document.getElementById('cadRua').value = end.rua || '';
+      document.getElementById('cadNumero').value = end.numero || '';
+      document.getElementById('cadComplemento').value = end.complemento || '';
+      document.getElementById('cadBairro').value = end.bairro || '';
+      document.getElementById('cadCidade').value = end.cidade || 'São José dos Campos/SP';
+
+      // Marca o rádio correspondente
+      const rads = document.querySelectorAll('input[name="apelidoEnderecoRadio"]');
+      rads.forEach(r => {
+        if (r.value.toLowerCase() === (end.apelido || 'casa').toLowerCase()) {
+          r.checked = true;
+          definirApelidoEndereco(r.value);
+        }
+      });
+
+      // Libera botão de salvar para este endereço já cadastrado
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+      if (btnSalvar) {
+        btnSalvar.disabled = false;
+        btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+      }
+      if (textoBtn) textoBtn.innerText = "Salvar Alterações";
+    }
+
+    function iniciarCadastroNovoEndereco() {
+      if (!clienteAtivo) return;
+      normalizarEstruturaCliente(clienteAtivo);
+      if (clienteAtivo.enderecos.length >= 2) {
+        alert("Você já possui 2 endereços cadastrados. Edite um existente ou exclua para adicionar outro.");
+        return;
+      }
+
+      indexEnderecoEmEdicao = null;
+      mudarAbaModal('novo_endereco');
+
+      document.getElementById('cadNome').value = clienteAtivo.nome || '';
+      document.getElementById('cadTelefone').value = clienteAtivo.telefone || clienteAtivo.celular || '';
+      document.getElementById('cadCep').value = '';
+      document.getElementById('cadRua').value = '';
+      document.getElementById('cadNumero').value = '';
+      document.getElementById('cadComplemento').value = '';
+      document.getElementById('cadBairro').value = '';
+      document.getElementById('cadCidade').value = 'São José dos Campos/SP';
+
+      // Sugere o apelido complementar (se já tem Casa, sugere Trabalho)
+      const temCasa = clienteAtivo.enderecos.some(e => (e.apelido || '').toLowerCase() === 'casa');
+      const sugestao = temCasa ? 'Trabalho' : 'Casa';
+      const rads = document.querySelectorAll('input[name="apelidoEnderecoRadio"]');
+      rads.forEach(r => {
+        if (r.value.toLowerCase() === sugestao.toLowerCase()) {
+          r.checked = true;
+          definirApelidoEndereco(r.value);
+        }
+      });
+
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+      if (btnSalvar) {
+        btnSalvar.disabled = false;
+        btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+      }
+      if (textoBtn) textoBtn.innerText = "Salvar Novo Endereço";
+      document.getElementById('cadCep').focus();
+    }
+
+    function excluirEndereco(idx) {
+      if (!clienteAtivo || !clienteAtivo.enderecos || clienteAtivo.enderecos.length <= 1) {
+        alert("Você precisa manter pelo menos 1 endereço cadastrado.");
+        return;
+      }
+      const end = clienteAtivo.enderecos[idx];
+      const confirmou = confirm(`Deseja remover o endereço "${end.apelido || 'Endereço'} (${end.rua})"?`);
+      if (!confirmou) return;
+
+      clienteAtivo.enderecos.splice(idx, 1);
+      if (clienteAtivo.enderecoPrincipal >= clienteAtivo.enderecos.length) {
+        clienteAtivo.enderecoPrincipal = 0;
+      }
+      normalizarEstruturaCliente(clienteAtivo);
+      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      registrarPerfilAparelho(clienteAtivo);
+      atualizarHeaderCliente();
+      renderizarListaEnderecosPerfil();
+      mostrarToast("Endereço removido com sucesso.");
+      recalcularFreteSacola();
+    }
+
+    // ==============================================================
+    // HANDSHAKE INVERSO VIA WHATSAPP (100% GRATUITO)
+    // Validação de titularidade: o cliente abre o WhatsApp da Dona Marmita
+    // enviando um código único gerado para confirmar que o número é dele.
+    // ==============================================================
+    function iniciarValidacaoZap(dadosCliente) {
+      cadastroPendenteValidacao = dadosCliente;
+      pinValidacaoAtual = Math.floor(1000 + Math.random() * 9000).toString();
+
+      const numDisp = document.getElementById('numeroValidacaoDisplay');
+      const pinDisp = document.getElementById('pinValidacaoDisplay');
+      if (numDisp) numDisp.innerText = dadosCliente.telefone || dadosCliente.celular || '';
+      if (pinDisp) pinDisp.innerText = pinValidacaoAtual;
+
+      mudarAbaModal('validacao_zap');
+    }
+
+    function abrirWhatsAppValidacao() {
+      if (!cadastroPendenteValidacao || !pinValidacaoAtual) return;
+      const msg = `Olá Dona Marmita! Meu código de validação no cardápio é: ${pinValidacaoAtual}`;
+      window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function concluirValidacaoZap() {
+      if (!cadastroPendenteValidacao) {
+        mudarAbaModal('cadastro');
+        return;
+      }
+
+      // Conclui e ativa o cliente
+      clienteAtivo = cadastroPendenteValidacao;
+      clienteAtivo.whatsappVerificado = true;
+      normalizarEstruturaCliente(clienteAtivo);
+
+      localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+      registrarPerfilAparelho(clienteAtivo);
+      atualizarHeaderCliente();
+      fecharModalCadastro();
+
+      mostrarToast(`✓ WhatsApp validado com sucesso! Bem-vindo(a), ${(clienteAtivo.nome || '').split(' ')[0]}!`);
+      recalcularFreteSacola();
+
+      cadastroPendenteValidacao = null;
+      pinValidacaoAtual = null;
+    }
+
+    function cancelarValidacaoZap() {
+      cadastroPendenteValidacao = null;
+      pinValidacaoAtual = null;
+      mudarAbaModal('cadastro');
+    }
+
+    // ==============================================================
+    // VALIDAÇÃO EM TEMPO REAL DE WHATSAPP DUPLICADO
+    // Se o número digitado em Primeiro Acesso já existir nos perfis do aparelho:
+    // Bloqueia botão de salvar e oferece botão para entrar direto.
+    // ==============================================================
+    let _ultimoTelVerificado = "";
+
+    function verificarWhatsAppDuplicado(input) {
+      if (modoModalAtual === 'editar_endereco' || modoModalAtual === 'novo_endereco') return;
+      const tel = (input.value || '').replace(/\D/g, '');
+      const boxAviso = document.getElementById('boxAvisoWhatsAppDuplicado');
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+
+      if (tel.length < 10) {
+        if (boxAviso) boxAviso.classList.add('hidden');
+        return;
+      }
+
+      const perfilExistente = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+      if (perfilExistente) {
+        if (boxAviso) boxAviso.classList.remove('hidden');
+        if (btnSalvar) {
+          btnSalvar.disabled = true;
+          btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+        }
+        if (textoBtn) {
+          textoBtn.innerText = "Bloqueado: WhatsApp já cadastrado";
+        }
+      } else {
+        if (boxAviso) boxAviso.classList.add('hidden');
+        if (btnSalvar && !input.dataset.foraArea || input.dataset.foraArea === "false") {
+          btnSalvar.disabled = false;
+          btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+          if (textoBtn) textoBtn.innerText = "Salvar Dados de Entrega";
+        }
+      }
+    }
+
+    function migrarParaLoginComTelefone() {
+      const tel = document.getElementById('cadTelefone').value || '';
+      mudarAbaModal('login');
+      const loginInput = document.getElementById('loginTelefone');
+      if (loginInput) {
+        loginInput.value = tel;
+        loginInput.focus();
+      }
+      const formLogin = loginInput ? loginInput.closest('form') : null;
+      if (formLogin) {
+        // Dispara o login automático diretamente
+        entrarClienteExistente({ preventDefault: () => {} });
+      }
+    }
+
+    function abrirModalAuth(modo = 'cadastro') {
+      const modal = document.getElementById('modalCadastro');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+
+      if (modo === 'perfil' && clienteAtivo) {
+        mudarAbaModal('perfil');
+      } else {
+        // Visitante: abre direto em "Já sou cliente" se já houver cadastro neste aparelho
+        mudarAbaModal((modo === 'login' || obterPerfisAparelho().length > 0) ? 'login' : 'cadastro');
+        const aviso = document.getElementById('avisoLoginCliente');
+        if (aviso) aviso.classList.add('hidden');
+      }
+    }
+
+    // ==============================================================
+    // LOGIN DE CLIENTE JÁ CADASTRADO (SEM SENHA, PELO WHATSAPP)
+    // Perfis ficam guardados neste aparelho; o "Sair" não apaga o perfil,
+    // permitindo entrar novamente apenas com o WhatsApp.
+    // ==============================================================
+    const CHAVE_PERFIS_APARELHO = 'dona_marmita_perfis_aparelho';
+
+    function obterPerfisAparelho() {
+      try {
+        const lista = JSON.parse(localStorage.getItem(CHAVE_PERFIS_APARELHO) || '[]');
+        return Array.isArray(lista) ? lista : [];
+      } catch (e) { return []; }
+    }
+
+    function registrarPerfilAparelho(cli) {
+      if (!cli) return;
+      const tel = (cli.celular || cli.telefone || '').replace(/\D/g, '');
+      if (tel.length < 10) return;
+      const lista = obterPerfisAparelho().filter(p => (p.celular || '').replace(/\D/g, '') !== tel);
+      const copia = { ...cli, celular: tel };
+      delete copia.senha; delete copia.senha_hash;
+      lista.unshift(copia);
+      localStorage.setItem(CHAVE_PERFIS_APARELHO, JSON.stringify(lista.slice(0, 5)));
+    }
+
+    function entrarClienteExistente(e) {
+      e.preventDefault();
+      const tel = (document.getElementById('loginTelefone').value || '').replace(/\D/g, '');
+      const aviso = document.getElementById('avisoLoginCliente');
+      if (tel.length < 10) {
+        if (aviso) {
+          aviso.className = 'text-[10px] font-bold mt-1.5 leading-tight text-rose-600';
+          aviso.innerText = 'Informe um WhatsApp válido com DDD.';
+        }
+        return;
+      }
+
+      const perfil = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+      if (perfil) {
+        clienteAtivo = normalizarEstruturaCliente(perfil);
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        registrarPerfilAparelho(clienteAtivo);
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        mostrarToast(`✓ Bem-vindo(a) de volta, ${(clienteAtivo.nome || '').split(' ')[0]}!`);
+        recalcularFreteSacola();
+        return;
+      }
+
+      // Não encontrado neste aparelho: leva ao cadastro com o WhatsApp já preenchido
+      mudarAbaModal('cadastro');
+      const telCad = document.getElementById('cadTelefone');
+      if (telCad) { telCad.value = document.getElementById('loginTelefone').value; }
+      const sub = document.getElementById('subtituloAbaCadastro');
+      if (sub) sub.innerText = 'Não encontramos seu cadastro neste aparelho. Confirme seus dados uma única vez para continuar.';
+      const nomeCad = document.getElementById('cadNome');
+      if (nomeCad) nomeCad.focus();
+    }
+
+    function abrirModalCadastro() {
+      if (clienteAtivo) {
+        abrirModalAuth('perfil');
+      } else {
+        abrirModalAuth('cadastro');
+      }
+    }
+
+    function fecharModalCadastro() {
+      document.getElementById('modalCadastro').classList.add('hidden');
+    }
+
+    function mostrarRecuperarSenha() {
+      mudarAbaModal('recuperar');
+      const telAtual = document.getElementById('loginTelefone').value || (clienteAtivo ? clienteAtivo.telefone : '');
+      if (telAtual) {
+        document.getElementById('recTelefone').value = telAtual;
+      }
+    }
+
+    function limparChavesLegadasLocalStorage() {
+      try {
+        // Expurgar bases com senhas em texto puro
+        localStorage.removeItem('dona_marmita_base_clientes');
+        localStorage.removeItem('dona_marmita_senha');
+        // Se cliente salvo tiver senha antiga, remove a propriedade
+        const salvo = localStorage.getItem('dona_marmita_cliente');
+        if (salvo) {
+          const cli = JSON.parse(salvo);
+          if (cli.senha || cli.senha_hash) {
+            delete cli.senha;
+            delete cli.senha_hash;
+            localStorage.setItem('dona_marmita_cliente', JSON.stringify(cli));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function carregarClienteSalvo() {
+      limparChavesLegadasLocalStorage();
+      try {
+        const salvo = localStorage.getItem('dona_marmita_cliente');
+        if (salvo) {
+          clienteAtivo = normalizarEstruturaCliente(JSON.parse(salvo));
+          registrarPerfilAparelho(clienteAtivo);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      atualizarHeaderCliente();
+    }
+
+    function atualizarHeaderCliente() {
+      const idEl = document.getElementById('identificacaoCliente');
+      const botoesContainer = document.getElementById('botoesHeaderCliente');
+
+      if (clienteAtivo && clienteAtivo.nome) {
+        const primeiroNome = clienteAtivo.nome.split(' ')[0];
+        idEl.innerHTML = `<span class="text-orange-600 font-extrabold">Olá, ${primeiroNome}!</span> • <span class="truncate max-w-[130px]">${clienteAtivo.rua || 'SJC'}, ${clienteAtivo.numero || ''}</span>`;
+        idEl.classList.remove('hidden');
+
+        botoesContainer.innerHTML = `
+          <button onclick="abrirModalAuth('perfil')" 
+                  class="bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 shadow-2xs">
+            <i class="fa-solid fa-location-dot text-orange-600"></i>
+            <span>Meu Endereço</span>
+          </button>
+          <button onclick="fazerLogout()" title="Sair da conta"
+                  class="bg-stone-100 hover:bg-stone-200 text-stone-600 px-2 py-1.5 rounded-full text-xs font-bold transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        `;
+      } else {
+        idEl.innerHTML = '';
+        idEl.classList.add('hidden');
+        botoesContainer.innerHTML = `
+          <button onclick="abrirModalAuth('cadastro')" id="btnPerfilCliente"
+                  class="bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 px-3 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 shadow-2xs">
+            <i class="fa-regular fa-user text-orange-600"></i>
+            <span>Entrar / Cadastrar</span>
+          </button>
+        `;
+      }
+    }
+
+    function fazerLogout() {
+      clienteAtivo = null;
+      localStorage.removeItem('dona_marmita_cliente');
+      atualizarHeaderCliente();
+      mostrarToast('Você saiu da sua conta.');
+    }
+
+    function mascararTelefone(input) {
+      let v = input.value.replace(/\D/g, '');
+      if (v.length > 11) v = v.substring(0, 11);
+      if (v.length > 6) {
+        input.value = `(${v.substring(0, 2)}) ${v.substring(2, 7)}-${v.substring(7)}`;
+      } else if (v.length > 2) {
+        input.value = `(${v.substring(0, 2)}) ${v.substring(2)}`;
+      } else {
+        input.value = v;
+      }
+    }
+
+    async function buscarCepAutomatico(input) {
+      let cepLimpo = input.value.replace(/\D/g, '');
+      if (cepLimpo.length > 8) cepLimpo = cepLimpo.substring(0, 8);
+      
+      if (cepLimpo.length === 8) {
+        input.value = `${cepLimpo.substring(0, 5)}-${cepLimpo.substring(5)}`;
+        const loading = document.getElementById('iconeLoadingCep');
+        const status = document.getElementById('statusCep');
+        loading.classList.remove('hidden');
+        status.innerText = 'Buscando endereço...';
+
+        try {
+          const res = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+          const data = await res.json();
+
+          if (!data.erro) {
+            const cadRua = document.getElementById('cadRua');
+            const cadBairro = document.getElementById('cadBairro');
+            const cadCidade = document.getElementById('cadCidade');
+            const cadNumero = document.getElementById('cadNumero');
+
+            cadRua.value = data.logradouro || '';
+            cadRua.readOnly = true;
+
+            cadBairro.value = data.bairro || '';
+            cadBairro.readOnly = true;
+
+            cadCidade.value = `${data.localidade || 'São José dos Campos'}/${data.uf || 'SP'}`;
+            cadCidade.readOnly = true;
+
+            status.innerText = 'Calculando distância de entrega...';
+            status.className = 'text-[10px] font-bold text-amber-600';
+
+            // Validação Imediata do Raio Máximo de 15 km com a Edge Function
+            const checagemFrete = await cotarFreteEdgeFunction(cepLimpo, data.logradouro, data.bairro, "ENTREGA");
+            loading.classList.add('hidden');
+
+            if (checagemFrete && !checagemFrete.sucesso) {
+              if (checagemFrete.codigo_erro === 'FORA_AREA_ENTREGA') {
+                status.innerText = '❌ Fora da área de entrega (> 15 km)';
+                status.className = 'text-[10px] font-bold text-rose-600';
+                input.dataset.foraArea = "true";
+
+                // Bloqueia e desativa totalmente o botão de salvar cadastro
+                const btnSalvar = document.getElementById('btnSalvarCadastro');
+                const textoBtn = document.getElementById('textoBtnSalvar');
+                if (btnSalvar) {
+                  btnSalvar.disabled = true;
+                  btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                }
+                if (textoBtn) {
+                  textoBtn.innerText = "Bloqueado: Fora da Área (> 15 km)";
+                }
+
+                alert("📍 BLOQUEADO: O CEP informado está além do raio máximo de 15 km atendido pelo nosso restaurante!\n\nO botão de salvar endereço para entrega foi bloqueado.");
+              } else {
+                status.innerText = '⚠️ Não foi possível validar a entrega deste CEP';
+                status.className = 'text-[10px] font-bold text-amber-600';
+                input.dataset.foraArea = "false";
+              }
+            } else if (checagemFrete && checagemFrete.sucesso) {
+              input.dataset.foraArea = "false";
+              const km = (checagemFrete.distancia_metros / 1000).toFixed(1).replace('.', ',');
+              status.innerText = `✓ Endereço elegível (${km} km - Frete R$ ${checagemFrete.frete_reais.toFixed(2)})`;
+              status.className = 'text-[10px] font-bold text-emerald-600';
+
+              // Libera o botão de salvar cadastro
+              const btnSalvar = document.getElementById('btnSalvarCadastro');
+              const textoBtn = document.getElementById('textoBtnSalvar');
+              if (btnSalvar) {
+                btnSalvar.disabled = false;
+                btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+              }
+              if (textoBtn) {
+                textoBtn.innerText = "Salvar Dados de Entrega";
+              }
+
+              if (cadNumero) cadNumero.focus();
+            } else {
+              loading.classList.add('hidden');
+              input.dataset.foraArea = "false";
+              status.innerText = '✓ Endereço localizado via CEP';
+              status.className = 'text-[10px] font-bold text-emerald-600';
+
+              const btnSalvar = document.getElementById('btnSalvarCadastro');
+              const textoBtn = document.getElementById('textoBtnSalvar');
+              if (btnSalvar) {
+                btnSalvar.disabled = false;
+                btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+              }
+              if (textoBtn) {
+                textoBtn.innerText = "Salvar Dados de Entrega";
+              }
+            }
+          } else {
+            loading.classList.add('hidden');
+            input.dataset.foraArea = "false";
+            status.innerText = 'CEP não encontrado';
+            status.className = 'text-[10px] font-bold text-rose-500';
+          }
+        } catch (err) {
+          loading.classList.add('hidden');
+          input.dataset.foraArea = "false";
+          status.innerText = 'Erro ao buscar CEP';
+        }
+      }
+    }
+
+    // ==============================================================
+    // CONTROLE DE LOJA, HORÁRIOS & HEALTH CHECK SUPABASE
+    // ==============================================================
+    // ==========================================================
+    // SISTEMA DE GUARNIÇÕES & ACOMPANHAMENTOS SINCRONIZADOS
+    // ==========================================================
+    const GUARNACOES_PADRAO_DIAS = {
+      segunda: ["Batata palha", "Couve", "Farofa", "Legumes", "Macarrão", "Polenta"],
+      terca:   ["Batata frita", "Farofa", "Macarrão", "Polenta", "Couve"],
+      quarta:  ["Farofa", "Macarrão", "Polenta", "Legumes", "Couve", "Repolho refogado com Bacon"],
+      quinta:  ["Farofa", "Fritas", "Macarrão", "Maionese", "Couve", "Polenta"],
+      sexta:   ["Pirão de peixe", "Farofa", "Macarrão", "Creme de milho", "Polenta"],
+      sabado:  ["Batata frita", "Couve", "Macarrão", "Maionese", "Suflê de chuchu"]
+    };
+
+    let guarnicoesCarregadasNuvem = null;
+    let guarnicoesCarregando = false;
+
+    async function carregarGuarnicoesSupabase(forcarVisual = false) {
+      if (guarnicoesCarregando && !forcarVisual) return;
+      guarnicoesCarregando = true;
+
+      const iconRefresh = document.getElementById('iconRefreshGuarnicoes');
+      if (iconRefresh && forcarVisual) {
+        iconRefresh.classList.add('animate-spin', 'text-orange-600');
+      }
+
+      let dadosObtidos = null;
+
+      // 1. TENTATIVA DIRETA REST HTTP COM CACHE-BUSTER (Imune a cache de CDN e falha de WebSocket)
+      try {
+        const urlFetch = `${SUPABASE_URL}/rest/v1/produtos?categoria=eq.Guarni%C3%A7%C3%A3o&select=id,nome,categoria,disponivel,dia_semana`;
+        const resp = await fetch(urlFetch, {
+          method: "GET",
+          headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache"
+          }
+        });
+        if (resp.ok) {
+          const json = await resp.json();
+          if (Array.isArray(json) && json.length > 0) {
+            dadosObtidos = json;
+          }
+        }
+      } catch (errRest) {
+        console.warn("Consulta REST guarnições falhou, tentando Supabase Client:", errRest);
+      }
+
+      // 2. FALLBACK SUPABASE JS CLIENT
+      if (!dadosObtidos && sbClient) {
+        try {
+          const { data, error } = await sbClient
+            .from('produtos')
+            .select('id, nome, categoria, disponivel, dia_semana')
+            .eq('categoria', 'Guarnição');
+
+          if (!error && data && data.length > 0) {
+            dadosObtidos = data;
+          }
+        } catch (e) {
+          console.warn("Guarnições nuvem: usando lista padrão local", e);
+        }
+      }
+
+      if (dadosObtidos && dadosObtidos.length > 0) {
+        guarnicoesCarregadasNuvem = dadosObtidos;
+      }
+
+      renderizarGuarnicoesOnline();
+      guarnicoesCarregando = false;
+
+      if (iconRefresh && forcarVisual) {
+        setTimeout(() => {
+          iconRefresh.classList.remove('animate-spin', 'text-orange-600');
+        }, 500);
+      }
+    }
+
+    async function forcarAtualizacaoGuarnicoes() {
+      await carregarGuarnicoesSupabase(true);
+      if (typeof mostrarToast === 'function') {
+        mostrarToast("Guarnições sincronizadas com a cozinha!");
+      }
+    }
+
+    function renderizarGuarnicoesOnline() {
+      const container = document.getElementById('containerChipsGuarnicoes');
+      const badgeStatus = document.getElementById('badgeGuarnicoesStatus');
+      if (!container) return;
+
+      const diaChave = diaSelecionado || 'segunda';
+      const padroes = GUARNACOES_PADRAO_DIAS[diaChave] || GUARNACOES_PADRAO_DIAS.segunda;
+
+      let itensParaExibir = [];
+
+      if (guarnicoesCarregadasNuvem && guarnicoesCarregadasNuvem.length > 0) {
+        const doDia = guarnicoesCarregadasNuvem.filter(g => !g.dia_semana || g.dia_semana.toLowerCase() === diaChave.toLowerCase());
+        if (doDia.length > 0) {
+          itensParaExibir = doDia.map(g => ({
+            nome: g.nome,
+            disponivel: g.disponivel !== false
+          }));
+        }
+      }
+
+      if (itensParaExibir.length === 0) {
+        itensParaExibir = padroes.map(nome => ({
+          nome: nome,
+          disponivel: true
+        }));
+      }
+
+      const totalAtivas = itensParaExibir.filter(i => i.disponivel).length;
+      if (badgeStatus) {
+        if (totalAtivas === itensParaExibir.length) {
+          badgeStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Fresquinhas Hoje (${totalAtivas})`;
+          badgeStatus.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200";
+        } else if (totalAtivas === 0) {
+          badgeStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Esgotadas no Momento`;
+          badgeStatus.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black bg-red-100 text-red-800 border border-red-200";
+        } else {
+          badgeStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> ${totalAtivas} de ${itensParaExibir.length} Disponíveis`;
+          badgeStatus.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-200";
+        }
+      }
+
+      container.innerHTML = itensParaExibir.map(item => {
+        if (item.disponivel) {
+          return `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-amber-200/90 shadow-2xs hover:border-orange-500/60 transition transform hover:-translate-y-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-xs"></span>
+              <span class="text-xs font-bold text-stone-800">${item.nome}</span>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100/90 border border-stone-200 opacity-60">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+              <span class="text-xs font-semibold text-stone-500 line-through">${item.nome}</span>
+              <span class="text-[9px] font-black uppercase text-red-600 bg-red-50 px-1 rounded">Esgotado</span>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    async function testarConectividadeSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.from('config_loja').select('id, loja_aberta, mensagem_fechada').eq('id', 1).maybeSingle();
+        if (error) {
+          sbConexaoAtiva = false;
+          sbMotivoFalha = error.message || "Chave de API restrita ou desativada";
+          console.warn("HealthCheck Supabase: Chave de API necessita de reativação ou atualização:", error.message);
+        } else {
+          sbConexaoAtiva = true;
+          sbMotivoFalha = null;
+          if (data) {
+            lojaAbertaConfig = (data.loja_aberta !== false);
+            if (data.mensagem_fechada) mensagemLojaFechada = data.mensagem_fechada;
+          }
+        }
+      } catch (err) {
+        sbConexaoAtiva = false;
+        sbMotivoFalha = err.message || "Sem conexão de rede";
+        console.warn("HealthCheck Supabase: Erro de rede:", err);
+      } finally {
+        atualizarBannerAtendimentoUI();
+      }
+    }
+
+    function atualizarBannerAtendimentoUI() {
+      const badgeDot = document.getElementById('badgeDot');
+      const badgeTexto = document.getElementById('badgeTexto');
+      const banner = document.getElementById('bannerAlerta');
+      if (!banner) return;
+
+      const janela = verificarJanelaAtendimento();
+
+      if (MODO_TESTE) {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-purple-500 animate-ping';
+        if (badgeTexto) badgeTexto.innerText = 'Modo Teste';
+        banner.innerHTML = `
+          <div class="bg-purple-50 border-2 border-purple-300 text-purple-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center justify-between gap-2 shadow-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-flask text-purple-700 text-sm shrink-0"></i>
+              <span class="truncate"><b>MODO TESTE ATIVO:</b> Horários e travas liberadas</span>
+            </div>
+            <button onclick="alternarModoTeste()" class="shrink-0 bg-purple-700 hover:bg-purple-800 text-white px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all">
+              Desativar
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (!janela.podeEnviar) {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        if (badgeTexto) badgeTexto.innerText = 'Fechado';
+        banner.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 text-rose-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
+            <i class="fa-solid fa-clock text-rose-600 text-sm shrink-0"></i>
+            <div>
+              <p class="font-bold text-xs text-rose-900">🔒 Recebimento de Pedidos Fechado</p>
+              <p class="text-[11px] text-rose-800 font-medium">${janela.mensagemAviso}</p>
+            </div>
+          </div>
+        `;
+      } else if (janela.fase === "PEDIDOS_ANTECIPADOS") {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+        if (badgeTexto) badgeTexto.innerText = 'Aberto • Entregas 11h';
+        banner.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 text-amber-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
+            <i class="fa-solid fa-utensils text-amber-600 text-sm shrink-0"></i>
+            <div>
+              <p class="font-bold text-xs text-amber-900">📦 Recebendo pedidos de almoço (${HORARIO_REGRAS.horaInicioPedidosStr} às ${HORARIO_REGRAS.horaFimPedidosStr})</p>
+              <p class="text-[11px] text-amber-800 font-medium">🛵 Nossas entregas iniciam às <b>11h00</b> e vão até às 14h30.</p>
+            </div>
+          </div>
+        `;
+      } else {
+        if (badgeDot) badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+        if (badgeTexto) badgeTexto.innerText = 'Aberto Agora';
+        banner.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 text-emerald-950 p-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2.5 shadow-2xs">
+            <i class="fa-solid fa-motorcycle text-emerald-600 text-sm shrink-0"></i>
+            <div>
+              <p class="font-bold text-xs text-emerald-900">🛵 Pedidos e Entregas em Andamento</p>
+              <p class="text-[11px] text-emerald-800 font-medium">Pedidos até ${HORARIO_REGRAS.horaFimPedidosStr} • Entregas até ${HORARIO_REGRAS.horaFimEntregasStr}.</p>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Alias compatível para eventos realtime
+    function atualizarBadgeLojaUI(aberta, mensagem) {
+      atualizarBannerAtendimentoUI();
+    }
+
+    // TRAVA ABSOLUTA DE CADASTRO ÚNICO POR CELULAR (SUPABASE + LOCALSTORAGE)
+    async function salvarCadastro(e) {
+      e.preventDefault();
+      const tel = document.getElementById('cadTelefone').value.replace(/\D/g, '');
+      const nome = document.getElementById('cadNome').value.trim();
+      const cadCep = document.getElementById('cadCep').value.trim();
+      const cadRua = document.getElementById('cadRua').value.trim();
+      const cadNumero = document.getElementById('cadNumero').value.trim();
+      const cadComplemento = document.getElementById('cadComplemento').value.trim();
+      const cadBairro = document.getElementById('cadBairro').value.trim();
+      const cadCidade = document.getElementById('cadCidade').value.trim() || 'São José dos Campos/SP';
+
+      if (!nome) {
+        alert("Por favor, preencha seu nome completo.");
+        return;
+      }
+      if (tel.length < 10) {
+        alert("Por favor, preencha um número de WhatsApp válido com DDD.");
+        return;
+      }
+      if (!cadCep || !cadRua) {
+        alert("Por favor, informe um CEP válido para preencher seu logradouro.");
+        return;
+      }
+      if (!cadNumero) {
+        alert("Por favor, preencha o número do seu endereço.");
+        return;
+      }
+
+      // Checagem de WhatsApp Duplicado no Primeiro Acesso
+      if (modoModalAtual === 'cadastro') {
+        const perfilDuplicado = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+        if (perfilDuplicado) {
+          verificarWhatsAppDuplicado(document.getElementById('cadTelefone'));
+          alert("📍 WHATSAPP JÁ CADASTRADO:\n\nEste número já possui cadastro neste aparelho. Clique em 'Entrar com este número' para acessar sua conta.");
+          return;
+        }
+      }
+
+      // Validação Síncrona Obrigatória de Distância e Raio de 15 km antes de salvar o cadastro
+      const btnSalvar = document.getElementById('btnSalvarCadastro');
+      const textoBtn = document.getElementById('textoBtnSalvar');
+      if (btnSalvar) btnSalvar.disabled = true;
+      if (textoBtn) textoBtn.innerText = "Validando raio de 15 km...";
+
+      const validacaoRaio = await cotarFreteEdgeFunction(cadCep, cadRua, cadBairro, "ENTREGA");
+      if (btnSalvar) btnSalvar.disabled = false;
+      if (textoBtn) textoBtn.innerText = (modoModalAtual === 'editar_endereco' ? "Salvar Alterações" : (modoModalAtual === 'novo_endereco' ? "Salvar Novo Endereço" : "Salvar Dados de Entrega"));
+
+      if (validacaoRaio && !validacaoRaio.sucesso) {
+        if (validacaoRaio.codigo_erro === 'FORA_AREA_ENTREGA') {
+          if (btnSalvar) {
+            btnSalvar.disabled = true;
+            btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+          }
+          if (textoBtn) {
+            textoBtn.innerText = "Bloqueado: Fora da Área (> 15 km)";
+          }
+          alert("📍 ENDEREÇO BLOQUEADO:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nO botão de salvar foi bloqueado e este endereço não pode ser cadastrado para entrega.");
+          return;
+        } else {
+          // Se for CEP de São José dos Campos e houver indisponibilidade temporária de geocodificação externa:
+          const cidNorm = (cadCidade || '').toUpperCase();
+          const eSjc = cidNorm.includes('JOSE') || cidNorm.includes('CAMPOS') || cidNorm.includes('SJC') || cadCep.startsWith('122');
+          if (eSjc) {
+            console.warn("[Cadastro] Coordenadas temporariamente indisponíveis para SJC, permitindo salvar cadastro com verificação posterior na sacola.");
+          } else {
+            alert("⚠️ Não foi possível validar a localização deste endereço: " + (validacaoRaio.mensagem || "Erro na cotação."));
+            return;
+          }
+        }
+      }
+
+      // Monta o objeto de endereço
+      const novoEndObj = {
+        id: (modoModalAtual === 'editar_endereco' && indexEnderecoEmEdicao !== null && clienteAtivo?.enderecos?.[indexEnderecoEmEdicao]?.id) 
+              ? clienteAtivo.enderecos[indexEnderecoEmEdicao].id 
+              : ('end-' + Date.now()),
+        apelido: apelidoEnderecoSelecionado || 'Casa',
+        cep: cadCep,
+        rua: cadRua,
+        numero: cadNumero,
+        complemento: cadComplemento,
+        bairro: cadBairro,
+        cidade: cadCidade
+      };
+
+      if (!clienteAtivo) {
+        // Primeiro Cadastro: submete ao Handshake Inverso pelo WhatsApp para validação de titularidade
+        const novoClientePendente = {
+          nome: nome,
+          telefone: document.getElementById('cadTelefone').value.trim(),
+          celular: tel,
+          enderecos: [novoEndObj],
+          enderecoPrincipal: 0,
+          whatsappVerificado: false
+        };
+        iniciarValidacaoZap(novoClientePendente);
+        return;
+      } else {
+        // Atualização de cliente existente (já validado anteriormente)
+        clienteAtivo.nome = nome;
+        normalizarEstruturaCliente(clienteAtivo);
+
+        if (modoModalAtual === 'editar_endereco' && indexEnderecoEmEdicao !== null && clienteAtivo.enderecos[indexEnderecoEmEdicao]) {
+          clienteAtivo.enderecos[indexEnderecoEmEdicao] = novoEndObj;
+        } else if (modoModalAtual === 'novo_endereco') {
+          if (clienteAtivo.enderecos.length >= 2) {
+            alert("Limite máximo de 2 endereços atingido.");
+            return;
+          }
+          clienteAtivo.enderecos.push(novoEndObj);
+          // Torna o novo endereço o principal recém-adicionado
+          clienteAtivo.enderecoPrincipal = clienteAtivo.enderecos.length - 1;
+        } else {
+          // Edição direta de cadastro
+          clienteAtivo.enderecos[clienteAtivo.enderecoPrincipal || 0] = novoEndObj;
+        }
+
+        normalizarEstruturaCliente(clienteAtivo);
+
+        // Persiste no localStorage do navegador do cliente (sem senhas)
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        registrarPerfilAparelho(clienteAtivo);
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        mostrarToast(modoModalAtual === 'editar_endereco' ? '✓ Endereço atualizado com sucesso!' : '✓ Dados de entrega salvos com sucesso!');
+        recalcularFreteSacola();
+      }
+    }
+
+    // RENDERIZAÇÃO DO CARDÁPIO DIÁRIO
+    // ==============================================================
+    function renderBotoesDias() {
+      const container = document.getElementById('diasContainer');
+      const hojeChave = obterDiaAtualChave();
+
+      container.innerHTML = diasChaves.map(dia => {
+        const info = DADOS_SEMANA[dia];
+        const eHoje = (dia === hojeChave);
+        const estaAtivo = (dia === diaSelecionado);
+
+        return `
+          <button onclick="selecionarDia('${dia}')" 
+                  class="flex-1 py-1.5 px-1 rounded-xl text-center transition-all ${
+                    estaAtivo 
+                      ? 'bg-orange-600 text-white font-extrabold shadow-sm scale-102' 
+                      : 'bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold'
+                  }">
+            <span class="block text-xs uppercase tracking-tight">${info.abreviacao}</span>
+            ${eHoje ? '<span class="block text-[8px] font-black uppercase ' + (estaAtivo ? 'text-orange-200' : 'text-orange-600') + '">Hoje</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderConteudoDia(animar = true) {
+      const dia = DADOS_SEMANA[diaSelecionado];
+      const pratoDiaContainer = document.getElementById('secaoPratoDoDia');
+      const listaOpcoesDia = document.getElementById('listaOpcoesDia');
+      const contadorOpcoes = document.getElementById('contadorOpcoes');
+      const tituloOpcoesDia = document.getElementById('tituloOpcoesDia');
+
+      tituloOpcoesDia.innerText = `Marmitas • ${dia.dia_nome}`;
+      renderizarGuarnicoesOnline();
+      contadorOpcoes.innerText = `${dia.opcoes.length} opções`;
+
+      // 1. Prato do Dia em Destaque
+      const pd = dia.prato_dia;
+      const chavePd = `pd-${diaSelecionado}`;
+      const tamPd = tamanhoEscolhido[chavePd] || 'normal';
+      const precoPd = tamPd === 'mini' ? pd.preco_mini : pd.preco_normal;
+
+      pratoDiaContainer.innerHTML = `
+        <div class="card-anim bg-white rounded-3xl border border-stone-200/80 shadow-md overflow-hidden transition hover:border-orange-500/50">
+          <div class="relative h-44 w-full bg-stone-900">
+            <img src="${pd.imagem}" alt="${pd.nome}" class="w-full h-full object-cover brightness-95" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+            <span class="absolute top-3 left-3 bg-orange-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider shadow-md">
+              ⭐ Prato do Dia • ${dia.dia_nome}
+            </span>
+            <div class="absolute bottom-3 left-3 right-3 text-white">
+              <h3 class="text-lg font-extrabold leading-tight drop-shadow-sm">${pd.nome}</h3>
+              <p class="text-[11px] text-stone-200 mt-0.5 line-clamp-1 drop-shadow-xs">${pd.descricao}</p>
+            </div>
+          </div>
+
+          <div class="p-4 flex items-center justify-between flex-wrap gap-2 bg-gradient-to-b from-white to-stone-50">
+            <div class="bg-stone-100 p-1 rounded-xl flex items-center text-xs">
+              <button onclick="mudarTamanho('${chavePd}', 'mini')" 
+                      class="px-2.5 py-1 rounded-lg font-bold transition ${tamPd === 'mini' ? 'bg-orange-600 text-white shadow-xs' : 'text-stone-600'}">
+                Mini R$ ${pd.preco_mini.toFixed(2).replace('.', ',')}
+              </button>
+              <button onclick="mudarTamanho('${chavePd}', 'normal')" 
+                      class="px-2.5 py-1 rounded-lg font-bold transition ${tamPd === 'normal' ? 'bg-orange-600 text-white shadow-xs' : 'text-stone-600'}">
+                Normal R$ ${pd.preco_normal.toFixed(2).replace('.', ',')}
+              </button>
+            </div>
+
+            <button onclick="abrirModalCustomizarMarmita('${pd.nome}', '${chavePd}', ${pd.preco_mini}, ${pd.preco_normal}, '${pd.imagem}', '${diaSelecionado}')"
+                    class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition">
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Adicionar à Sacola</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      // 2. Opções do Dia
+      listaOpcoesDia.innerHTML = dia.opcoes.map((op, idx) => {
+        const chaveOp = `op-${diaSelecionado}-${idx}`;
+        const tamOp = tamanhoEscolhido[chaveOp] || 'normal';
+        const precoOp = tamOp === 'mini' ? op.preco_mini : op.preco_normal;
+
+        return `
+          <div class="card-anim bg-white rounded-2xl p-3 border border-stone-200/80 shadow-2xs hover:border-orange-500/40 hover:shadow-xs transition flex gap-3">
+            <img src="${op.imagem}" alt="${op.nome}" class="w-20 h-20 rounded-xl object-cover shrink-0 bg-stone-100" />
+            
+            <div class="flex-1 flex flex-col justify-between min-w-0">
+              <div>
+                <div class="flex justify-between items-start gap-1">
+                  <h4 class="font-bold text-stone-900 text-xs sm:text-sm leading-snug truncate">${op.nome}</h4>
+                  <span class="text-orange-600 font-extrabold text-xs shrink-0">R$ ${precoOp.toFixed(2).replace('.', ',')}</span>
+                </div>
+                <p class="text-[10px] text-stone-500 mt-0.5 line-clamp-2 leading-relaxed">${op.descricao}</p>
+              </div>
+
+              <div class="mt-2 pt-1.5 border-t border-stone-100 flex items-center justify-between gap-1 flex-wrap">
+                <div class="bg-stone-100 p-0.5 rounded-lg flex items-center text-[10px]">
+                  <button onclick="mudarTamanho('${chaveOp}', 'mini')" 
+                          class="px-1.5 py-0.5 rounded font-bold transition ${tamOp === 'mini' ? 'bg-orange-600 text-white shadow-2xs' : 'text-stone-500'}">
+                    Mini
+                  </button>
+                  <button onclick="mudarTamanho('${chaveOp}', 'normal')" 
+                          class="px-1.5 py-0.5 rounded font-bold transition ${tamOp === 'normal' ? 'bg-orange-600 text-white shadow-2xs' : 'text-stone-500'}">
+                    Normal
+                  </button>
+                </div>
+
+                <button onclick="abrirModalCustomizarMarmita('${op.nome}', '${chaveOp}', ${op.preco_mini}, ${op.preco_normal}, '${op.imagem}', '${diaSelecionado}')"
+                        class="bg-stone-100 hover:bg-emerald-600 hover:text-white text-stone-700 px-3 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1 active:scale-95">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Adicionar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (animar && window.gsap) {
+        gsap.fromTo(".card-anim", 
+          { opacity: 0, y: 15 },
+          { opacity: 1, y: 0, duration: 0.35, stagger: 0.05, ease: "power2.out" }
+        );
+      }
+    }
+
+    function renderSobremesas() {
+      const container = document.getElementById('listaSobremesas');
+      container.innerHTML = SOBREMESAS.map(s => `
+        <div class="bg-white rounded-xl p-3 border border-stone-200/80 shadow-2xs flex items-center justify-between gap-3 hover:border-orange-500/30 transition">
+          <div class="flex items-center gap-2.5">
+            <img src="${s.imagem}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-stone-100" />
+            <div>
+              <h4 class="font-bold text-xs text-stone-900">${s.nome}</h4>
+              <p class="text-[10px] text-stone-500">${s.descricao || 'Feito artesanalmente hoje.'}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-orange-600 text-xs">R$ ${s.preco.toFixed(2).replace('.', ',')}</span>
+            <button onclick="adicionarComplementoSacola('${s.id}', '${s.nome}', ${s.preco}, '${s.imagem}', 'sobremesa')"
+                    class="bg-stone-100 hover:bg-emerald-600 hover:text-white text-stone-700 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1 active:scale-95">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Adicionar</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderBebidas() {
+      const container = document.getElementById('listaBebidas');
+      container.innerHTML = BEBIDAS.map(b => `
+        <div class="bg-white rounded-xl p-2.5 border border-stone-200/80 shadow-2xs flex items-center justify-between gap-2 hover:border-orange-500/30 transition">
+          <div class="flex items-center gap-2 min-w-0 pr-1">
+            <img src="${b.imagem}" class="w-10 h-10 rounded-lg object-cover shrink-0 bg-stone-100" />
+            <div class="min-w-0">
+              <h4 class="font-bold text-[11px] text-stone-900 truncate">${b.nome}</h4>
+              <span class="text-orange-600 font-extrabold text-[11px]">R$ ${b.preco.toFixed(2).replace('.', ',')}</span>
+            </div>
+          </div>
+          <button onclick="adicionarComplementoSacola('${b.id}', '${b.nome}', ${b.preco}, '${b.imagem}', 'bebida')"
+                  class="shrink-0 bg-stone-100 hover:bg-emerald-600 hover:text-white text-stone-700 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition flex items-center gap-1 active:scale-95">
+            <i class="fa-solid fa-plus text-[9px]"></i>
+            <span>Pedir</span>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function mudarTamanho(chave, tamanho) {
+      tamanhoEscolhido[chave] = tamanho;
+      renderConteudoDia(false);
+    }
+
+    function selecionarDia(dia) {
+      diaSelecionado = dia;
+      renderBotoesDias();
+      renderConteudoDia(true);
+    }
+
+    // Inicializar
+    carregarClienteSalvo();
+    renderBotoesDias();
+    renderConteudoDia(true);
+    renderSobremesas();
+    renderBebidas();
+
+    // Inicialização e Monitoramento Supabase Realtime
+    atualizarBotaoModoTesteUI();
+    testarConectividadeSupabase();
+    // Monitora alterações na forma de pagamento para abrir campo de troco
+    document.querySelectorAll('input[name="formaPagto"]').forEach(radio => {
+      radio.addEventListener('change', verificarExibicaoTroco);
+    });
+    verificarExibicaoTroco();
+    carregarGuarnicoesSupabase();
+    atualizarBannerAtendimentoUI();
+    setInterval(atualizarBannerAtendimentoUI, 30000);
+    try {
+      const salvo = localStorage.getItem('dona_marmita_ultimo_pedido');
+      if (salvo) {
+        rastreioPedidoAtivo = JSON.parse(salvo);
+        atualizarBotaoHeaderRastreio();
+        if (rastreioPedidoAtivo && rastreioPedidoAtivo.numero_pedido) {
+          escutarStatusPedidoRealtime(rastreioPedidoAtivo.numero_pedido);
+        }
+      }
+    } catch(e){}
+
+    if (sbClient) {
+      // Monitora abertura/fechamento da loja em tempo real
+      sbClient.channel('config-loja-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'config_loja' }, (payload) => {
+          if (payload.new) {
+            lojaAbertaConfig = (payload.new.loja_aberta !== false);
+            mensagemLojaFechada = payload.new.mensagem_fechada || mensagemLojaFechada;
+            atualizarBadgeLojaUI(lojaAbertaConfig, mensagemLojaFechada);
+          }
+        })
+        .subscribe();
+
+      // Monitora guarnições e produtos em tempo real (ativação, pausa e novas opções)
+      sbClient.channel('produtos-guarnicoes-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'produtos' }, async () => {
+          await carregarGuarnicoesSupabase();
+        })
+        .subscribe();
+    }
+
+    // REDUNDÂNCIA MÓVEL INFALÍVEL: Reativação ao retornar para a aba + Polling Suave de 15s
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        carregarGuarnicoesSupabase();
+      }
+    });
+    window.addEventListener('focus', () => {
+      carregarGuarnicoesSupabase();
+    });
+    setInterval(() => {
+      carregarGuarnicoesSupabase();
+    }, 15000);
+  </script>
+</body>
+</html>

@@ -856,12 +856,12 @@
     // CONFIGURAÇÃO DE HORÁRIOS & JANELAS DE ATENDIMENTO
     // ==============================================================
     const HORARIO_REGRAS = {
-      horaInicioPedidosMinutos: 7 * 60,         // 07:00 da manhã (420 min)
-      horaFimPedidosMinutos: 14 * 60 + 15,      // 14:15 da tarde (855 min)
+      horaInicioPedidosMinutos: 8 * 60,         // 08:00 da manhã (480 min)
+      horaFimPedidosMinutos: 15 * 60,           // 15:00:59 da tarde (900 min - Retirada/Local)
       horaInicioEntregasMinutos: 11 * 60,       // 11:00 da manhã (660 min)
-      horaFimEntregasMinutos: 14 * 60 + 30,     // 14:30 da tarde (870 min)
-      horaInicioPedidosStr: "07:00",
-      horaFimPedidosStr: "14:15",
+      horaFimEntregasMinutos: 14 * 60 + 30,     // 14:30:59 da tarde (870 min - Delivery)
+      horaInicioPedidosStr: "08:00",
+      horaFimPedidosStr: "15:00",
       horaInicioEntregasStr: "11:00",
       horaFimEntregasStr: "14:30",
       diasFuncionamento: [1, 2, 3, 4, 5, 6]     // Segunda (1) a Sábado (6)
@@ -999,10 +999,13 @@
       }
     }
 
-    function verificarJanelaAtendimento() {
+    function verificarJanelaAtendimento(modalidade = 'ENTREGA', dataRef = null) {
       if (MODO_TESTE) {
         return {
           aberto: true,
+          podeDelivery: true,
+          podeRetirada: true,
+          avisoAntecipacao: false,
           fase: "TESTE",
           mensagemAviso: "🛠️ MODO DE TESTE ATIVO — Travas de horário e fechamento de loja ignoradas para testes.",
           podeEnviar: true,
@@ -1013,6 +1016,9 @@
       if (!lojaAbertaConfig) {
         return {
           aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
           fase: "FECHADA_MANUAL",
           mensagemAviso: mensagemLojaFechada || "Loja fechada no momento pelo restaurante.",
           podeEnviar: false,
@@ -1020,15 +1026,18 @@
         };
       }
 
-      const agora = obterHorarioAtualSP();
+      const agora = dataRef || obterHorarioAtualSP();
       const diaSemana = agora.getDay(); // 0 = Domingo
       const minutosAtuais = agora.getHours() * 60 + agora.getMinutes();
 
       if (!HORARIO_REGRAS.diasFuncionamento.includes(diaSemana)) {
         return {
           aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
           fase: "DOMINGO_FECHADO",
-          mensagemAviso: "Aos domingos o restaurante não abre. Atendimento de Segunda a Sábado a partir das 07h00.",
+          mensagemAviso: `Aos domingos o restaurante não abre. Atendimento de Segunda a Sábado a partir das ${HORARIO_REGRAS.horaInicioPedidosStr}.`,
           podeEnviar: false,
           avisoEntrega: null
         };
@@ -1037,6 +1046,9 @@
       if (minutosAtuais < HORARIO_REGRAS.horaInicioPedidosMinutos) {
         return {
           aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
           fase: "ANTES_DO_HORARIO",
           mensagemAviso: `Recebimento de pedidos abre às ${HORARIO_REGRAS.horaInicioPedidosStr}. Nossas entregas iniciam às ${HORARIO_REGRAS.horaInicioEntregasStr}.`,
           podeEnviar: false,
@@ -1047,6 +1059,9 @@
       if (minutosAtuais > HORARIO_REGRAS.horaFimPedidosMinutos) {
         return {
           aberto: false,
+          podeDelivery: false,
+          podeRetirada: false,
+          avisoAntecipacao: false,
           fase: "ENCERRADO_DO_DIA",
           mensagemAviso: `Recebimento de pedidos do almoço de hoje encerrado às ${HORARIO_REGRAS.horaFimPedidosStr}. Retornaremos no próximo dia útil a partir das ${HORARIO_REGRAS.horaInicioPedidosStr}.`,
           podeEnviar: false,
@@ -1054,21 +1069,45 @@
         };
       }
 
+      const podeDelivery = minutosAtuais <= HORARIO_REGRAS.horaFimEntregasMinutos;
+      const podeRetirada = minutosAtuais <= HORARIO_REGRAS.horaFimPedidosMinutos;
+      const ehRetiradaOuLocal = modalidade === 'RETIRADA' || modalidade === 'LOCAL';
+      const podeEnviar = ehRetiradaOuLocal ? podeRetirada : podeDelivery;
+
       if (minutosAtuais < HORARIO_REGRAS.horaInicioEntregasMinutos) {
         return {
           aberto: true,
+          podeDelivery,
+          podeRetirada,
+          avisoAntecipacao: true,
           fase: "PEDIDOS_ANTECIPADOS",
           mensagemAviso: `📦 Recebendo pedidos de almoço (${HORARIO_REGRAS.horaInicioPedidosStr} às ${HORARIO_REGRAS.horaFimPedidosStr}) • 🛵 Entregas a partir das ${HORARIO_REGRAS.horaInicioEntregasStr} até ${HORARIO_REGRAS.horaFimEntregasStr}`,
-          podeEnviar: true,
+          podeEnviar,
           avisoEntrega: `🛵 Nossas entregas iniciam às ${HORARIO_REGRAS.horaInicioEntregasStr}. Seu pedido entrará na fila de preparo prioritário!`
+        };
+      }
+
+      if (!podeDelivery) {
+        return {
+          aberto: true,
+          podeDelivery: false,
+          podeRetirada: true,
+          avisoAntecipacao: false,
+          fase: "SOMENTE_RETIRADA",
+          mensagemAviso: `🛵 Delivery encerrado às ${HORARIO_REGRAS.horaFimEntregasStr}. Retirada e Comer no Local disponíveis até ${HORARIO_REGRAS.horaFimPedidosStr}!`,
+          podeEnviar,
+          avisoEntrega: `Retirada no balcão ou Comer no Local disponíveis até ${HORARIO_REGRAS.horaFimPedidosStr}.`
         };
       }
 
       return {
         aberto: true,
+        podeDelivery: true,
+        podeRetirada: true,
+        avisoAntecipacao: false,
         fase: "ENTREGAS_EM_ANDAMENTO",
-        mensagemAviso: `🛵 Entregas e Pedidos em Andamento • Pedidos até ${HORARIO_REGRAS.horaFimPedidosStr} • Entregas até ${HORARIO_REGRAS.horaFimEntregasStr}`,
-        podeEnviar: true,
+        mensagemAviso: `🛵 Entregas e Pedidos em Andamento • Delivery até ${HORARIO_REGRAS.horaFimEntregasStr} • Retirada até ${HORARIO_REGRAS.horaFimPedidosStr}`,
+        podeEnviar,
         avisoEntrega: `🛵 Entregas em andamento (até ${HORARIO_REGRAS.horaFimEntregasStr}). Seu pedido será preparado e despachado.`
       };
     }
@@ -1122,7 +1161,7 @@
     let cotacaoAtiva = null; // { quote_id, distancia_metros, frete_reais, expira_em }
     let abortControllerFrete = null;
 
-    async function cotarFreteEdgeFunction(cep, logradouro, bairro, modalidade = "ENTREGA") {
+    async function cotarFreteEdgeFunction(cep, logradouro, bairro, modalidade = "ENTREGA", numero = "S/N") {
       if (modalidade === "RETIRADA") {
         return {
           sucesso: true,
@@ -1145,6 +1184,7 @@
         modalidade: "ENTREGA",
         cep: (cep || '').replace(/\D/g, ''),
         logradouro: logradouro || '',
+        numero: (numero || 'S/N').toString().trim(),
         bairro: bairro || '',
         municipio: "São José dos Campos",
         uf: "SP"
@@ -1221,7 +1261,7 @@
       if (infoDist) infoDist.innerText = "(Cotando...)";
       if (freteEl) freteEl.innerText = "...";
 
-      const resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA");
+      const resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
       if (!resultado) return; // Abortado
 
       if (!resultado.sucesso) {
@@ -1689,6 +1729,17 @@
     }
 
     async function enviarPedidoParaRestaurante() {
+      const modalidadeAtual = tipoAtendimento === 'entrega' ? 'ENTREGA' : 'RETIRADA';
+      const janelaAtual = verificarJanelaAtendimento(modalidadeAtual);
+      if (!janelaAtual.podeEnviar) {
+        if (modalidadeAtual === 'ENTREGA' && janelaAtual.podeRetirada) {
+          alert(`🛵 O horário de Delivery encerrou às ${HORARIO_REGRAS.horaFimEntregasStr}. Você ainda pode selecionar manualmente RETIRADA ou COMER NO LOCAL até ${HORARIO_REGRAS.horaFimPedidosStr} mantendo sua sacola.`);
+        } else {
+          alert(janelaAtual.mensagemAviso || "Atendimento encerrado no momento.");
+        }
+        return;
+      }
+
       if (sacola.length === 0) {
         alert("Sua sacola está vazia!");
         return;
@@ -1696,6 +1747,12 @@
 
       if (tipoAtendimento === 'entrega' && (!clienteAtivo || !clienteAtivo.nome || !clienteAtivo.rua)) {
         alert("Por favor, informe seu endereço de entrega.");
+        abrirModalCadastro();
+        return;
+      }
+
+      if (tipoAtendimento === 'entrega' && !String(clienteAtivo?.numero || '').trim()) {
+        alert("Informe o número do endereço para continuar com a entrega.");
         abrirModalCadastro();
         return;
       }
@@ -1738,17 +1795,41 @@
         const nomeClienteFinal = isTesteAtivo ? `[TESTE] ${clienteAtivo?.nome || 'Cliente Balcão'}` : (clienteAtivo?.nome || 'Cliente Balcão');
 
         // Prepara itens estruturados
-        const itensEstruturados = sacola.map(item => ({
-          id: item.id,
-          nome: item.nome,
-          tamanho: item.tamanho || 'PADRAO',
-          preco: Number(item.preco),
-          qtd: Number(item.qtd),
-          subtotal: Number(item.preco * item.qtd),
-          guarnicoes: item.guarnicoes || [],
-          observacao: item.obs || '',
-          is_teste: isTesteAtivo
-        }));
+        let mapaProdutosId = {};
+        if (sbClient && sacola.some(i => !Number.isInteger(Number(i.produto_id)) && !Number.isInteger(Number(i.id)))) {
+          try {
+            const { data: prodsDb } = await sbClient.from('produtos').select('id, nome');
+            if (Array.isArray(prodsDb)) {
+              prodsDb.forEach(p => {
+                if (p && p.nome && Number.isInteger(Number(p.id))) {
+                  mapaProdutosId[p.nome.trim().toLowerCase()] = Number(p.id);
+                }
+              });
+            }
+          } catch (e) {
+            console.warn("[Checkout] Falha ao resolver IDs numéricos de produtos:", e);
+          }
+        }
+
+        const itensEstruturados = sacola.map(item => {
+          const idNumerico = Number.isInteger(Number(item.produto_id)) && Number(item.produto_id) > 0
+            ? Number(item.produto_id)
+            : (Number.isInteger(Number(item.id)) && Number(item.id) > 0
+              ? Number(item.id)
+              : (mapaProdutosId[(item.nome || '').trim().toLowerCase()] || null));
+          return {
+            id: idNumerico,
+            nome: item.nome,
+            tamanho: item.tamanho || 'PADRAO',
+            preco: Number(item.preco),
+            qtd: Number(item.qtd),
+            quantidade: Number(item.qtd),
+            subtotal: Number(item.preco * item.qtd),
+            guarnicoes: item.guarnicoes || [],
+            observacao: item.obs || '',
+            is_teste: isTesteAtivo
+          };
+        });
 
         const enderecoObj = {
           rua: clienteAtivo.rua || '',
@@ -1782,7 +1863,7 @@
         if (tipoAtendimento === 'entrega') {
           // Revalida em tempo real o endereço atual do cliente antes de disparar o pedido
           if (!cotacaoAtiva || !cotacaoAtiva.quote_id) {
-            const revalidacaoEnvio = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA");
+            const revalidacaoEnvio = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
             if (!revalidacaoEnvio || !revalidacaoEnvio.sucesso) {
               if (btn) {
                 btn.disabled = false;
@@ -1802,20 +1883,32 @@
         );
 
         const rpcPayload = {
-          p_quote_id: (tipoAtendimento === 'entrega') ? cotacaoAtiva.quote_id : null,
-          p_cliente: {
+          quote_id: (tipoAtendimento === 'entrega') ? cotacaoAtiva.quote_id : null,
+          cliente_nome: nomeClienteFinal,
+          cliente_celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
+          endereco: {
+            cep: (enderecoObj.cep || '').replace(/\D/g, ''),
+            logradouro: enderecoObj.rua || '',
+            numero: (enderecoObj.numero || 'S/N').toString().trim(),
+            complemento: enderecoObj.complemento || '',
+            bairro: enderecoObj.bairro || '',
+            municipio: (enderecoObj.cidade || 'São José dos Campos').split('/')[0].trim(),
+            uf: 'SP'
+          },
+          cliente: {
             nome: nomeClienteFinal,
             celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
             endereco: enderecoObj
           },
-          p_modalidade: (tipoAtendimento === 'entrega') ? 'ENTREGA' : 'RETIRADA',
-          p_itens: itensEstruturados,
-          p_forma_pagamento: formaPagto,
-          p_troco_para: trocoParaValor,
-          p_talheres: (opcaoGarfo === 'SIM'),
-          p_observacoes: obsFinal,
-          p_idempotency_key: idempotencyKey,
-          p_token_teste: isTesteAtivo ? TOKEN_MODO_TESTE : null
+          modalidade: (tipoAtendimento === 'entrega') ? 'ENTREGA' : 'RETIRADA',
+          itens: itensEstruturados,
+          forma_pagamento: formaPagto,
+          troco_para: trocoParaValor,
+          talheres: (opcaoGarfo === 'SIM'),
+          observacoes: obsFinal,
+          total_exibido: Number(totalValor),
+          idempotency_key: idempotencyKey,
+          token_teste: isTesteAtivo ? TOKEN_MODO_TESTE : null
         };
 
         let pedidoConfirmado = null;
@@ -1826,9 +1919,9 @@
             payload: rpcPayload
           });
 
-          if (errRpc) {
-            console.error("[Checkout] Erro na RPC criar_pedido_online:", errRpc);
-            const msgErro = errRpc.message || '';
+          if (errRpc || (resRpc && resRpc.erro)) {
+            console.error("[Checkout] Erro na RPC criar_pedido_online:", JSON.stringify(errRpc || resRpc));
+            const msgErro = (errRpc && errRpc.message) || (resRpc && `${resRpc.erro} ${resRpc.mensagem || ''}`) || '';
 
             // MATRIZ DE TRATAMENTO DE ERROS COMERCIAIS (NUNCA DIRECIONA AO WHATSAPP)
             if (msgErro.includes('FORA_AREA_ENTREGA')) {
@@ -1838,7 +1931,7 @@
               alert("⚠️ Houve uma atualização recente de preços no cardápio. Vamos recarregar os itens para você conferir.");
               window.location.reload();
               return;
-            } else if (msgErro.includes('FRETE_EXPIRADO') || msgErro.includes('FRETE_DIVERGENTE') || msgErro.includes('QUOTE_INVALIDO')) {
+            } else if (msgErro.includes('FRETE_EXPIRADO') || msgErro.includes('FRETE_DIVERGENTE') || msgErro.includes('FRETE_INVALIDO') || msgErro.includes('QUOTE_INVALIDO')) {
               alert("⏳ A cotação de frete expirou ou foi atualizada. Recalculando o frete...");
               await recalcularFreteSacola();
               return;
@@ -1849,6 +1942,9 @@
             } else if (msgErro.includes('TOKEN_TESTE_INVALIDO')) {
               alert("🔒 Token de modo de teste inválido ou revogado. Por favor, revalide o token de teste.");
               abrirModalModoTeste();
+              return;
+            } else if (resRpc && resRpc.erro) {
+              alert(`❌ Não foi possível concluir o pedido (${resRpc.erro}): ${resRpc.mensagem || 'Verifique os dados e tente novamente.'}`);
               return;
             } else {
               // Falha técnica de rede inesperada: Fallback de contingência para WhatsApp contendo a idempotency_key
