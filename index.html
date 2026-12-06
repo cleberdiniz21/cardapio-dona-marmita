@@ -2651,13 +2651,14 @@
             return;
           }
           try {
-            const { data, error } = await sbClient.from('pedidos_online').select('status').eq('numero_pedido', numPedido).maybeSingle();
-            if (data && data.status && data.status !== rastreioPedidoAtivo.status) {
-              rastreioPedidoAtivo.status = data.status;
+            const lista = await carregarMeusPedidosResumo();
+            const pedAtual = Array.isArray(lista) ? lista.find(p => Number(p.numero_pedido) === Number(numPedido)) : null;
+            if (pedAtual && pedAtual.status && pedAtual.status !== rastreioPedidoAtivo.status) {
+              rastreioPedidoAtivo.status = pedAtual.status;
               localStorage.setItem('dona_marmita_ultimo_pedido', JSON.stringify(rastreioPedidoAtivo));
-              atualizarRastreioUI(data.status);
+              atualizarRastreioUI(pedAtual.status);
               atualizarBotaoHeaderRastreio();
-              mostrarToast(`Status do Pedido: ${data.status}`);
+              mostrarToast(`Status do Pedido: ${pedAtual.status}`);
             }
           } catch(e) {}
         }, 5000);
@@ -3249,6 +3250,10 @@
         idEl.classList.remove('hidden');
 
         botoesContainer.innerHTML = `
+          <button onclick="abrirModalRastreio()"
+                  class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 shadow-2xs">
+            <span>📦 Meus Pedidos</span>
+          </button>
           <button onclick="abrirModalAuth('perfil')" 
                   class="bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200/80 px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 shadow-2xs">
             <i class="fa-solid fa-location-dot text-orange-600"></i>
