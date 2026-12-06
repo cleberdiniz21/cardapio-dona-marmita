@@ -1161,7 +1161,7 @@
     let cotacaoAtiva = null; // { quote_id, distancia_metros, frete_reais, expira_em }
     let abortControllerFrete = null;
 
-    async function cotarFreteEdgeFunction(cep, logradouro, bairro, modalidade = "ENTREGA", numero = "S/N") {
+    async function cotarFreteEdgeFunction(cep, logradouro, bairro, modalidade = "ENTREGA", numero = "S/N", complemento = "") {
       if (modalidade === "RETIRADA") {
         return {
           sucesso: true,
@@ -1185,6 +1185,7 @@
         cep: (cep || '').replace(/\D/g, ''),
         logradouro: logradouro || '',
         numero: (numero || 'S/N').toString().trim(),
+        complemento: (complemento || '').toString().trim(),
         bairro: bairro || '',
         municipio: "São José dos Campos",
         uf: "SP"
@@ -1261,7 +1262,7 @@
       if (infoDist) infoDist.innerText = "(Cotando...)";
       if (freteEl) freteEl.innerText = "...";
 
-      const resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
+      const resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero, clienteAtivo.complemento || '');
       if (!resultado) return; // Abortado
 
       if (!resultado.sucesso) {
@@ -1877,7 +1878,7 @@
         if (tipoAtendimento === 'entrega') {
           // Revalida em tempo real o endereço atual do cliente antes de disparar o pedido
           if (!cotacaoAtiva || !cotacaoAtiva.quote_id) {
-            const revalidacaoEnvio = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
+            const revalidacaoEnvio = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero, clienteAtivo.complemento || '');
             if (!revalidacaoEnvio || !revalidacaoEnvio.sucesso) {
               if (btn) {
                 btn.disabled = false;
@@ -1935,7 +1936,7 @@
 
           const erroInicial = (errRpc && errRpc.message) || (resRpc && `${resRpc.erro} ${resRpc.mensagem || ''}`) || '';
           if (tipoAtendimento === 'entrega' && (erroInicial.includes('FRETE_EXPIRADO') || erroInicial.includes('FRETE_DIVERGENTE') || erroInicial.includes('FRETE_INVALIDO') || erroInicial.includes('QUOTE_INVALIDO'))) {
-            const novaCotacao = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
+            const novaCotacao = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero, clienteAtivo.complemento || '');
             if (novaCotacao && novaCotacao.sucesso && novaCotacao.quote_id) {
               cotacaoAtiva = novaCotacao;
               taxaFreteCalculada = novaCotacao.frete_reais;
