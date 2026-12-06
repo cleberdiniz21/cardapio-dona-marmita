@@ -2178,6 +2178,17 @@
         const badge = document.getElementById('badgeMeusPedidosAtivos');
         if (btn && clienteAtivo) btn.classList.remove('hidden');
         if (badge) badge.classList.toggle('hidden', !temAtivo);
+        const barra = document.getElementById('barraPedidoEmAndamento');
+        const barraTxt = document.getElementById('textoBarraPedidoEmAndamento');
+        const ativo = meusPedidosLista.find(p => !['CONCLUIDO', 'ENTREGUE', 'CANCELADO'].includes((p.status || '').toUpperCase()));
+        if (barra && barraTxt) {
+          if (ativo) {
+            barraTxt.innerText = `🛵 Pedido #${ativo.numero_pedido} em andamento • Toque para acompanhar`;
+            barra.classList.remove('hidden');
+          } else {
+            barra.classList.add('hidden');
+          }
+        }
         if (!temAtivo && rastreioPollingTimer) {
           clearInterval(rastreioPollingTimer);
           rastreioPollingTimer = null;
@@ -3870,5 +3881,9 @@
       carregarGuarnicoesSupabase();
     }, 15000);
   </script>
+  <!-- Barra Fixa de Pedido em Andamento -->
+  <button id="barraPedidoEmAndamento" onclick="abrirModalRastreio()" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 animate-bounce">
+    <span id="textoBarraPedidoEmAndamento">🛵 Pedido em andamento • Toque para acompanhar</span>
+  </button>
 </body>
 </html>
