@@ -1740,6 +1740,47 @@
       }).join('');
     }
 
+    const CardapioDinamico = {
+      estado: { produtosAtivos: [], modoFallbackOffline: false, ultimaSincronizacao: 0, timerRevalidacao: null, emRequisicao: false },
+      async carregarCatalogo() {
+        if (this.estado.emRequisicao || !sbClient) return;
+        this.estado.emRequisicao = true;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+        try {
+          const { data, error } = await sbClient
+            .from('produtos')
+            .select('id, nome, preco, dia_semana, ativo, disponivel, excluido')
+            .eq('ativo', true)
+            .eq('disponivel', true)
+            .eq('excluido', false)
+            .abortSignal(controller.signal);
+          clearTimeout(timeoutId);
+          if (error || !Array.isArray(data)) throw error || new Error('Catálogo inválido');
+          this.estado.produtosAtivos = data;
+          this.estado.modoFallbackOffline = false;
+          this.estado.ultimaSincronizacao = Date.now();
+        } catch (_) {
+          clearTimeout(timeoutId);
+          this.estado.modoFallbackOffline = true;
+        } finally {
+          this.estado.emRequisicao = false;
+        }
+      },
+      iniciarMonitoramento() {
+        clearInterval(this.estado.timerRevalidacao);
+        this.estado.timerRevalidacao = setInterval(() => {
+          if (document.visibilityState === 'visible') this.carregarCatalogo();
+        }, 45000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && Date.now() - this.estado.ultimaSincronizacao >= 30000) {
+            this.carregarCatalogo();
+          }
+        });
+      }
+    };
+    window.addEventListener('DOMContentLoaded', () => { CardapioDinamico.carregarCatalogo(); CardapioDinamico.iniciarMonitoramento(); });
+
     async function enviarPedidoParaRestaurante() {
       const modalidadeAtual = tipoAtendimento === 'entrega' ? 'ENTREGA' : 'RETIRADA';
       const janelaAtual = verificarJanelaAtendimento(modalidadeAtual);
