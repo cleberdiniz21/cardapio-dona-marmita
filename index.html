@@ -1927,11 +1927,24 @@
 
         let pedidoConfirmado = null;
 
-        // 1. Invoca a RPC segura criar_pedido_online no Supabase
+        // 1. Invoca a RPC segura criar_pedido_online no Supabase (com 1 retentativa automática se cotação expirar)
         if (sbClient) {
-          const { data: resRpc, error: errRpc } = await sbClient.rpc('criar_pedido_online', {
+          let { data: resRpc, error: errRpc } = await sbClient.rpc('criar_pedido_online', {
             payload: rpcPayload
           });
+
+          const erroInicial = (errRpc && errRpc.message) || (resRpc && `${resRpc.erro} ${resRpc.mensagem || ''}`) || '';
+          if (tipoAtendimento === 'entrega' && (erroInicial.includes('FRETE_EXPIRADO') || erroInicial.includes('FRETE_DIVERGENTE') || erroInicial.includes('FRETE_INVALIDO') || erroInicial.includes('QUOTE_INVALIDO'))) {
+            const novaCotacao = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero);
+            if (novaCotacao && novaCotacao.sucesso && novaCotacao.quote_id) {
+              cotacaoAtiva = novaCotacao;
+              taxaFreteCalculada = novaCotacao.frete_reais;
+              rpcPayload.quote_id = novaCotacao.quote_id;
+              const retryResp = await sbClient.rpc('criar_pedido_online', { payload: rpcPayload });
+              resRpc = retryResp.data;
+              errRpc = retryResp.error;
+            }
+          }
 
           if (errRpc || (resRpc && resRpc.erro)) {
             console.error("[Checkout] Erro na RPC criar_pedido_online:", JSON.stringify(errRpc || resRpc));
