@@ -1982,7 +1982,12 @@
           }
 
           pedidoConfirmado = resRpc;
-          numeroPedidoConfirmado = pedidoConfirmado.numero_pedido;
+        if (!pedidoConfirmado || !pedidoConfirmado.numero_pedido) {
+          console.error("[Checkout] Resposta inválida da RPC criar_pedido_online:", JSON.stringify(pedidoConfirmado));
+          alert("❌ Não foi possível confirmar o número do pedido no servidor. Tente novamente.");
+          return;
+        }
+        numeroPedidoConfirmado = pedidoConfirmado.numero_pedido;
         } else {
           finalizarPedidoZapFallback(true, "Conectando diretamente ao WhatsApp da Dona Marmita...", idempotencyKey);
           return;
