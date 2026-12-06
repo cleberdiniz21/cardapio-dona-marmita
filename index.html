@@ -2256,13 +2256,24 @@
 
     function falarComAtendenteWhatsApp() {
       const num = rastreioPedidoAtivo ? rastreioPedidoAtivo.numero_pedido : '';
-      const msg = `Olá Dona Marmita! Gostaria de falar sobre o meu pedido online #${num}.`;
+      let msg = '';
+      if (!num) {
+        msg = 'Olá, Dona Marmita! Estou tentando realizar um pedido pelo cardápio online, mas ocorreu um problema no envio. Gostaria de receber ajuda para finalizar meu pedido.';
+      } else if (!rastreioPedidoAtivo?.sincronizado_local) {
+        msg = `Olá, Dona Marmita! Realizei o pedido nº #${num} pelo cardápio online, mas ainda estou aguardando a confirmação de recebimento. Poderiam verificar se meu pedido chegou ao restaurante? Obrigado!`;
+      } else {
+        msg = `Olá, Dona Marmita! Gostaria de consultar a situação do meu pedido nº #${num}, realizado pelo cardápio online. Obrigado!`;
+      }
       window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
-    function atualizarRastreioUI(status) {
+    function atualizarRastreioUI(status, sincronizadoLocal) {
       if (!status) status = 'RECEBIDO';
       const statusUpper = status.toUpperCase();
+      const ackConfirmado = sincronizadoLocal !== undefined
+        ? Boolean(sincronizadoLocal)
+        : Boolean(rastreioPedidoAtivo && rastreioPedidoAtivo.sincronizado_local);
+      const num = rastreioPedidoAtivo ? rastreioPedidoAtivo.numero_pedido : '';
 
       const stRecebido = document.getElementById('iconStepRecebido');
       const stPreparo = document.getElementById('iconStepPreparo');
@@ -2279,7 +2290,19 @@
 
       if (statusUpper === 'RECEBIDO' || statusUpper === 'NOVO') {
         if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
-        if (subtitulo) subtitulo.innerText = 'Pedido recebido pelo restaurante. Aguardando preparo...';
+        if (subtitulo) {
+          if (!ackConfirmado) {
+            subtitulo.innerText = `Pedido enviado! Número do pedido: #${num}. Seu pedido foi registrado com sucesso. Estamos aguardando a confirmação de recebimento pelo restaurante. Não é necessário realizar outro pedido.`;
+          } else {
+            const agoraSp = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+            const mins = agoraSp.getHours() * 60 + agoraSp.getMinutes();
+            if (mins >= 480 && mins < 660) {
+              subtitulo.innerText = `Pedido antecipado recebido! Número do pedido: #${num}. Seu pedido foi recebido pelo Dona Marmita e está na fila de atendimento. As entregas e retiradas começam a partir das 11h00.`;
+            } else {
+              subtitulo.innerText = `Pedido recebido com sucesso! Número do pedido: #${num}. O Dona Marmita já recebeu seu pedido! Ele está na nossa fila de atendimento. Você poderá acompanhar as próximas etapas por aqui.`;
+            }
+          }
+        }
       } else if (statusUpper === 'EM_PREPARO') {
         if (stRecebido) stRecebido.className = 'w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
         if (stPreparo) stPreparo.className = 'w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm animate-pulse';
