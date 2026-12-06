@@ -2243,7 +2243,12 @@
       const seq = ++rastreioRequestSeq;
       const sess = rastreioSessionId;
       try {
-        const { data, error } = await sbClient.rpc('listar_meus_pedidos_resumo', { p_celular: tel });
+        const sessToken = localStorage.getItem('dona_marmita_session_token') || '';
+        if (!sessToken) return [];
+        const { data, error } = await sbClient.rpc('listar_meus_pedidos_resumo', {
+          p_celular: tel,
+          p_session_token: sessToken
+        });
         if (seq !== rastreioRequestSeq || sess !== rastreioSessionId) return meusPedidosLista;
         if (error) throw error;
         rastreioFalhasConsecutivas = 0;
@@ -2326,9 +2331,11 @@
       if (sacola.length > 0 && !confirm('Sua sacola atual já possui itens. Deseja substituí-la pelos itens deste pedido anterior?')) {
         return;
       }
+      const sessToken = localStorage.getItem('dona_marmita_session_token') || '';
       const { data: itensHist, error } = await sbClient.rpc('obter_itens_pedido_historico', {
         p_pedido_id: pedidoId,
-        p_celular: tel
+        p_celular: tel,
+        p_session_token: sessToken
       });
       if (error || !Array.isArray(itensHist) || itensHist.length === 0) {
         alert('Não foi possível carregar os itens deste pedido.');
