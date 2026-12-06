@@ -2515,8 +2515,25 @@
     }
 
     let intervalPollingRastreio = null;
+    let canalRealtimePedido = null;
     function escutarStatusPedidoRealtime(numPedido) {
       if (!sbClient || !numPedido) return;
+      if (canalRealtimePedido) {
+        try { sbClient.removeChannel(canalRealtimePedido); } catch (_) {}
+        canalRealtimePedido = null;
+      }
+      canalRealtimePedido = sbClient.channel(`pedido:${numPedido}`)
+        .on('broadcast', { event: 'status_update' }, (msg) => {
+          const p = msg && msg.payload ? msg.payload : {};
+          if (String(p.numero_pedido) === String(numPedido) && p.status) {
+            if (rastreioPedidoAtivo) {
+              rastreioPedidoAtivo.status = p.status;
+              rastreioPedidoAtivo.sincronizado_local = Boolean(p.ack_pdv);
+            }
+            atualizarRastreioUI(p.status, Boolean(p.ack_pdv));
+          }
+        })
+        .subscribe();
 
       // 1. Escuta via Supabase Realtime Channel
       if (!channelRastreio) {
