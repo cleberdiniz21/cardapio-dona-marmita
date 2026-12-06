@@ -1772,7 +1772,22 @@
           const tit = (card.getAttribute('data-prato-nome') || card.querySelector('h3, h4')?.innerText || '').trim().toLowerCase();
           if (!tit) return;
           const bloqueado = nomesIndisp.some(n => n === tit || n.includes(tit) || tit.includes(n));
-          card.style.display = bloqueado ? 'none' : '';
+          card.style.display = '';
+          card.classList.toggle('opacity-60', bloqueado);
+          card.querySelectorAll('button').forEach(b => {
+            b.disabled = bloqueado;
+            b.classList.toggle('pointer-events-none', bloqueado);
+          });
+          let badge = card.querySelector('.badge-esgotado-dm');
+          if (bloqueado && !badge) {
+            badge = document.createElement('span');
+            badge.className = 'badge-esgotado-dm inline-block bg-red-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wide mt-1';
+            badge.innerText = 'ESGOTADO';
+            const tituloEl = card.querySelector('h3, h4');
+            if (tituloEl) tituloEl.insertAdjacentElement('afterend', badge);
+          } else if (!bloqueado && badge) {
+            badge.remove();
+          }
         });
       },
       iniciarMonitoramento() {
