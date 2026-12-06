@@ -1811,13 +1811,15 @@
           }
         }
 
-        const resolverIdProduto = (nomeItem) => {
+        const resolverIdProduto = (nomeItem, tamanhoItem) => {
           const chave = (nomeItem || '').trim().toLowerCase();
           if (mapaProdutosId[chave]) return mapaProdutosId[chave];
+          const tam = (tamanhoItem || '').trim().toLowerCase();
           const palavras = chave.split(/\s+/).filter(w => w.length > 2);
           let melhorId = null, melhorScore = 0;
           for (const [k, pid] of Object.entries(mapaProdutosId)) {
-            const score = palavras.filter(w => k.includes(w)).length;
+            let score = palavras.filter(w => k.includes(w)).length;
+            if (tam && k.includes(tam)) score += 3;
             if (score > melhorScore) { melhorScore = score; melhorId = pid; }
           }
           return melhorScore >= 2 ? melhorId : null;
@@ -1828,7 +1830,7 @@
             ? Number(item.produto_id)
             : (Number.isInteger(Number(item.id)) && Number(item.id) > 0
               ? Number(item.id)
-              : resolverIdProduto(item.nome));
+              : resolverIdProduto(item.nome, item.tamanho));
           return {
             id: idNumerico,
             nome: item.nome,
