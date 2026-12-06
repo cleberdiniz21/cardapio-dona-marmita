@@ -1811,12 +1811,24 @@
           }
         }
 
+        const resolverIdProduto = (nomeItem) => {
+          const chave = (nomeItem || '').trim().toLowerCase();
+          if (mapaProdutosId[chave]) return mapaProdutosId[chave];
+          const palavras = chave.split(/\s+/).filter(w => w.length > 2);
+          let melhorId = null, melhorScore = 0;
+          for (const [k, pid] of Object.entries(mapaProdutosId)) {
+            const score = palavras.filter(w => k.includes(w)).length;
+            if (score > melhorScore) { melhorScore = score; melhorId = pid; }
+          }
+          return melhorScore >= 2 ? melhorId : null;
+        };
+
         const itensEstruturados = sacola.map(item => {
           const idNumerico = Number.isInteger(Number(item.produto_id)) && Number(item.produto_id) > 0
             ? Number(item.produto_id)
             : (Number.isInteger(Number(item.id)) && Number(item.id) > 0
               ? Number(item.id)
-              : (mapaProdutosId[(item.nome || '').trim().toLowerCase()] || null));
+              : resolverIdProduto(item.nome));
           return {
             id: idNumerico,
             nome: item.nome,
