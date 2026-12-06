@@ -75,8 +75,8 @@
         <button onclick="abrirModalRastreio()"
                 id="btnHeaderRastreio"
                 class="hidden inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 shadow-2xs">
-          <i class="fa-solid fa-motorcycle text-xs"></i>
-          <span>Rastrear</span>
+          <span>📦 Meus Pedidos</span>
+          <span id="badgeMeusPedidosAtivos" class="hidden w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
         </button>
         <button onclick="abrirModalAuth('cadastro')" 
                 id="btnAbrirPerfil"
@@ -2131,15 +2131,174 @@
       }
     }
 
-    async function abrirModalRastreio() {
-      const pedidos = obterPedidosAtivosLocalStorage();
-      if (!rastreioPedidoAtivo && pedidos.length > 0) {
-        rastreioPedidoAtivo = pedidos[0];
+    let meusPedidosLista = [];
+    let rastreioAbortCtrl = null;
+    let rastreioRequestSeq = 0;
+    let rastreioSessionId = Date.now().toString(36);
+    let rastreioPollingTimer = null;
+    let rastreioFalhasConsecutivas = 0;
+
+    function limparEstadoAcompanhamento() {
+      if (rastreioAbortCtrl) {
+        try { rastreioAbortCtrl.abort(); } catch (_) {}
+        rastreioAbortCtrl = null;
       }
-      if (!rastreioPedidoAtivo) {
-        alert('Você não possui nenhum pedido em andamento no momento.');
+      if (rastreioPollingTimer) {
+        clearInterval(rastreioPollingTimer);
+        rastreioPollingTimer = null;
+      }
+      rastreioRequestSeq++;
+      rastreioSessionId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      rastreioFalhasConsecutivas = 0;
+      meusPedidosLista = [];
+      rastreioPedidoAtivo = null;
+      const badge = document.getElementById('badgeMeusPedidosAtivos');
+      if (badge) badge.classList.add('hidden');
+      const modal = document.getElementById('modalRastreio');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function carregarMeusPedidosResumo() {
+      const tel = clienteAtivo ? (clienteAtivo.telefone || clienteAtivo.celular || '') : '';
+      if (!sbClient || !tel) return [];
+      if (rastreioAbortCtrl) {
+        try { rastreioAbortCtrl.abort(); } catch (_) {}
+      }
+      rastreioAbortCtrl = new AbortController();
+      const seq = ++rastreioRequestSeq;
+      const sess = rastreioSessionId;
+      try {
+        const { data, error } = await sbClient.rpc('listar_meus_pedidos_resumo', { p_celular: tel });
+        if (seq !== rastreioRequestSeq || sess !== rastreioSessionId) return meusPedidosLista;
+        if (error) throw error;
+        rastreioFalhasConsecutivas = 0;
+        meusPedidosLista = Array.isArray(data) ? data : [];
+        const temAtivo = meusPedidosLista.some(p => !['CONCLUIDO', 'ENTREGUE', 'CANCELADO'].includes((p.status || '').toUpperCase()));
+        const btn = document.getElementById('btnHeaderRastreio');
+        const badge = document.getElementById('badgeMeusPedidosAtivos');
+        if (btn && clienteAtivo) btn.classList.remove('hidden');
+        if (badge) badge.classList.toggle('hidden', !temAtivo);
+        if (!temAtivo && rastreioPollingTimer) {
+          clearInterval(rastreioPollingTimer);
+          rastreioPollingTimer = null;
+        }
+        return meusPedidosLista;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return meusPedidosLista;
+        rastreioFalhasConsecutivas++;
+        if (rastreioFalhasConsecutivas >= 5 && rastreioPollingTimer) {
+          clearInterval(rastreioPollingTimer);
+          rastreioPollingTimer = null;
+        }
+        return meusPedidosLista;
+      }
+    }
+
+    function iniciarPollingInteligente() {
+      if (rastreioPollingTimer) {
+        clearInterval(rastreioPollingTimer);
+        rastreioPollingTimer = null;
+      }
+      if (document.hidden) return;
+      rastreioPollingTimer = setInterval(async () => {
+        if (document.hidden || rastreioFalhasConsecutivas >= 5) return;
+        const lista = await carregarMeusPedidosResumo();
+        if (rastreioPedidoAtivo && lista.length > 0) {
+          const atualizado = lista.find(p => String(p.numero_pedido) === String(rastreioPedidoAtivo.numero_pedido));
+          if (atualizado) {
+            rastreioPedidoAtivo.status = atualizado.status;
+            rastreioPedidoAtivo.sincronizado_local = atualizado.ack_pdv;
+            atualizarRastreioUI(atualizado.status, atualizado.ack_pdv);
+          }
+        }
+      }, 15000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (rastreioPollingTimer) {
+          clearInterval(rastreioPollingTimer);
+          rastreioPollingTimer = null;
+        }
+      } else if (clienteAtivo) {
+        carregarMeusPedidosResumo();
+        const modal = document.getElementById('modalRastreio');
+        if (modal && !modal.classList.contains('hidden')) iniciarPollingInteligente();
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (clienteAtivo) {
+        rastreioFalhasConsecutivas = 0;
+        carregarMeusPedidosResumo();
+      }
+    });
+
+    async function pedirNovamentePedidoHistorico(pedidoId) {
+      const tel = clienteAtivo ? (clienteAtivo.telefone || clienteAtivo.celular || '') : '';
+      if (!sbClient || !pedidoId || !tel) return;
+      if (sacola.length > 0 && !confirm('Sua sacola atual já possui itens. Deseja substituí-la pelos itens deste pedido anterior?')) {
         return;
       }
+      const { data: itensHist, error } = await sbClient.rpc('obter_itens_pedido_historico', {
+        p_pedido_id: pedidoId,
+        p_celular: tel
+      });
+      if (error || !Array.isArray(itensHist) || itensHist.length === 0) {
+        alert('Não foi possível carregar os itens deste pedido.');
+        return;
+      }
+      const { data: prodsDb } = await sbClient.from('produtos').select('id, nome, preco, disponivel, dia_semana');
+      const mapaProds = new Map((prodsDb || []).map(p => [Number(p.id), p]));
+      let algumIndisponivel = false;
+      let precoAlterado = false;
+      const novaSacola = [];
+      for (const it of itensHist) {
+        const prod = mapaProds.get(Number(it.id));
+        if (!prod || !prod.disponivel) {
+          algumIndisponivel = true;
+          continue;
+        }
+        const precoAtual = Number(prod.preco);
+        if (Math.abs(precoAtual - Number(it.preco)) > 0.01) precoAlterado = true;
+        novaSacola.push({
+          id: `marmita-${prod.nome}-${(it.tamanho || 'normal').toLowerCase()}`,
+          produto_id: prod.id,
+          nome: prod.nome,
+          tamanho: it.tamanho || 'NORMAL',
+          preco: precoAtual,
+          qtd: Number(it.quantidade || it.qtd || 1),
+          guarnicoes: Array.isArray(it.guarnicoes) ? it.guarnicoes : [],
+          obs: it.observacao || ''
+        });
+      }
+      if (novaSacola.length === 0) {
+        alert('Alguns itens do seu pedido anterior não estão disponíveis no cardápio de hoje. Confira sua sacola antes de finalizar.');
+        return;
+      }
+      sacola = novaSacola;
+      atualizarSacolaUI();
+      fecharModalRastreio();
+      if (algumIndisponivel) {
+        alert('Alguns itens do seu pedido anterior não estão disponíveis no cardápio de hoje. Confira sua sacola antes de finalizar.');
+      } else if (precoAlterado) {
+        alert('Seu pedido foi atualizado com os produtos e preços disponíveis hoje. Confira sua sacola.');
+      }
+    }
+
+    async function abrirModalRastreio() {
+      if (clienteAtivo) {
+        await carregarMeusPedidosResumo();
+      }
+      const pedidos = meusPedidosLista.length > 0 ? meusPedidosLista : obterPedidosAtivosLocalStorage();
+      if (!rastreioPedidoAtivo && pedidos.length > 0) {
+        rastreioPedidoAtivo = { ...pedidos[0], sincronizado_local: pedidos[0].ack_pdv };
+      }
+      if (!rastreioPedidoAtivo) {
+        alert('Você não possui nenhum pedido recente no momento.');
+        return;
+      }
+      iniciarPollingInteligente();
 
       const modal = document.getElementById('modalRastreio');
       modal.classList.remove('hidden');
