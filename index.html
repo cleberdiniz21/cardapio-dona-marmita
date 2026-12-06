@@ -494,6 +494,17 @@
             <p id="avisoLoginCliente" class="hidden text-[10px] font-bold mt-1.5 leading-tight"></p>
           </div>
 
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-bold text-stone-700">Senha (opcional para legado / 8+ chars)</label>
+              <button type="button" onclick="solicitarRecuperacaoSenhaWhatsApp()" class="text-[10px] font-bold text-emerald-700 hover:underline">
+                Esqueci / Receber código WhatsApp
+              </button>
+            </div>
+            <input type="password" id="loginSenha" placeholder="Sua senha (ou deixe em branco se ainda não criou)"
+                   class="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
+          </div>
+
           <button type="submit"
                   class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-98 text-white font-extrabold py-3 px-4 rounded-xl text-xs shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
             <i class="fa-solid fa-right-to-bracket"></i>
@@ -3018,9 +3029,53 @@
       localStorage.setItem(CHAVE_PERFIS_APARELHO, JSON.stringify(lista.slice(0, 5)));
     }
 
-    function entrarClienteExistente(e) {
+    async function solicitarRecuperacaoSenhaWhatsApp() {
+      const tel = (document.getElementById('loginTelefone')?.value || '').replace(/\D/g, '');
+      const aviso = document.getElementById('avisoLoginCliente');
+      if (tel.length < 10) {
+        alert('Informe seu WhatsApp com DDD antes de solicitar o código.');
+        return;
+      }
+      if (!sbClient) return;
+      const { data: reqOtp, error: errOtp } = await sbClient.rpc('solicitar_codigo_whatsapp', {
+        p_celular: tel,
+        p_finalidade: 'recuperacao'
+      });
+      if (errOtp || !reqOtp?.ok) {
+        alert(reqOtp?.erro || 'Não foi possível enviar o código agora.');
+        return;
+      }
+      if (aviso) {
+        aviso.className = 'text-[10px] font-bold mt-1.5 leading-tight text-emerald-700';
+        aviso.innerText = reqOtp.mensagem || 'Código enviado para o seu WhatsApp!';
+      }
+      const codigo = prompt('Digite o código de 6 dígitos recebido no seu WhatsApp:');
+      if (!codigo) return;
+      const novaSenha = prompt('Crie sua nova senha (mínimo 8 caracteres):');
+      if (!novaSenha || novaSenha.length < 8) {
+        alert('A senha deve ter pelo menos 8 caracteres.');
+        return;
+      }
+      const { data: conf, error: errConf } = await sbClient.rpc('confirmar_otp_e_autenticar', {
+        p_celular: tel,
+        p_codigo: codigo.trim(),
+        p_finalidade: 'recuperacao',
+        p_nova_senha: novaSenha
+      });
+      if (errConf || !conf?.ok) {
+        alert(conf?.erro || 'Código inválido ou expirado.');
+        return;
+      }
+      if (conf.session_token) {
+        localStorage.setItem('dona_marmita_session_token', conf.session_token);
+      }
+      alert('✅ Senha definida com sucesso! Você já pode entrar.');
+    }
+
+    async function entrarClienteExistente(e) {
       e.preventDefault();
       const tel = (document.getElementById('loginTelefone').value || '').replace(/\D/g, '');
+      const senha = (document.getElementById('loginSenha')?.value || '');
       const aviso = document.getElementById('avisoLoginCliente');
       if (tel.length < 10) {
         if (aviso) {
@@ -3028,6 +3083,22 @@
           aviso.innerText = 'Informe um WhatsApp válido com DDD.';
         }
         return;
+      }
+      if (senha && sbClient) {
+        const { data: authRes, error: authErr } = await sbClient.rpc('autenticar_cliente_online', {
+          p_celular: tel,
+          p_senha: senha
+        });
+        if (authErr || !authRes?.ok) {
+          if (aviso) {
+            aviso.className = 'text-[10px] font-bold mt-1.5 leading-tight text-rose-600';
+            aviso.innerText = authRes?.erro || 'Telefone ou senha incorretos.';
+          }
+          return;
+        }
+        if (authRes.session_token) {
+          localStorage.setItem('dona_marmita_session_token', authRes.session_token);
+        }
       }
 
       const perfil = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
