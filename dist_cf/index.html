@@ -1751,21 +1751,29 @@
           const { data, error } = await sbClient
             .from('produtos')
             .select('id, nome, preco, dia_semana, ativo, disponivel, excluido')
-            .eq('ativo', true)
-            .eq('disponivel', true)
-            .eq('excluido', false)
             .abortSignal(controller.signal);
           clearTimeout(timeoutId);
           if (error || !Array.isArray(data)) throw error || new Error('Catálogo inválido');
-          this.estado.produtosAtivos = data;
+          this.estado.produtosAtivos = data.filter(p => p.ativo !== false && p.disponivel !== false && p.excluido !== true);
           this.estado.modoFallbackOffline = false;
           this.estado.ultimaSincronizacao = Date.now();
+          this.aplicarDisponibilidadeNaVitrine(data);
         } catch (_) {
           clearTimeout(timeoutId);
           this.estado.modoFallbackOffline = true;
         } finally {
           this.estado.emRequisicao = false;
         }
+      },
+      aplicarDisponibilidadeNaVitrine(todos) {
+        const indisp = (todos || []).filter(p => p.ativo === false || p.disponivel === false || p.excluido === true);
+        const nomesIndisp = indisp.map(p => (p.nome || '').trim().toLowerCase()).filter(Boolean);
+        document.querySelectorAll('[data-prato-nome], .card-prato, article').forEach(card => {
+          const tit = (card.getAttribute('data-prato-nome') || card.querySelector('h3, h4')?.innerText || '').trim().toLowerCase();
+          if (!tit) return;
+          const bloqueado = nomesIndisp.some(n => n === tit || n.includes(tit) || tit.includes(n));
+          card.style.display = bloqueado ? 'none' : '';
+        });
       },
       iniciarMonitoramento() {
         clearInterval(this.estado.timerRevalidacao);
