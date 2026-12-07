@@ -1765,6 +1765,39 @@
           this.estado.emRequisicao = false;
         }
       },
+      sincronizarVitrineDinamica(ativos) {
+        if (!Array.isArray(ativos) || ativos.length === 0) return;
+        const mapImg = (p, fallback) => {
+          const u = (p.imagem_url || '').trim();
+          if (u.startsWith('http://') || u.startsWith('https://')) return u;
+          if (u.startsWith('/imagens_cardapio/')) return u;
+          return fallback;
+        };
+        const beb = ativos.filter(p => (p.categoria || '').toLowerCase().includes('bebida'));
+        if (beb.length > 0 && Array.isArray(BEBIDAS)) {
+          BEBIDAS.length = 0;
+          beb.forEach(p => BEBIDAS.push({
+            id: p.id,
+            nome: p.nome,
+            preco: Number(p.preco || 0),
+            descricao: p.descricao || '',
+            imagem: mapImg(p, '/imagens_cardapio/bebidas_geladas.jpg')
+          }));
+          if (typeof renderizarBebidas === 'function') renderizarBebidas();
+        }
+        const sob = ativos.filter(p => (p.categoria || '').toLowerCase().includes('sobremesa'));
+        if (sob.length > 0 && Array.isArray(SOBREMESAS)) {
+          SOBREMESAS.length = 0;
+          sob.forEach(p => SOBREMESAS.push({
+            id: p.id,
+            nome: p.nome,
+            preco: Number(p.preco || 0),
+            descricao: p.descricao || '',
+            imagem: mapImg(p, '/imagens_cardapio/sobremesa_pudim.jpg')
+          }));
+          if (typeof renderizarSobremesas === 'function') renderizarSobremesas();
+        }
+      },
       aplicarDisponibilidadeNaVitrine(todos) {
         const indisp = (todos || []).filter(p => p.ativo === false || p.disponivel === false || p.excluido === true);
         const nomesIndisp = indisp.map(p => (p.nome || '').trim().toLowerCase()).filter(Boolean);
