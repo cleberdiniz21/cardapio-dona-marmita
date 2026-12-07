@@ -1750,7 +1750,7 @@
         try {
           const { data, error } = await sbClient
             .from('produtos')
-            .select('id, nome, preco, dia_semana, ativo, disponivel, excluido')
+            .select('id, nome, categoria, descricao, preco, preco_mini, imagem_url, dia_semana, ativo, disponivel, excluido')
             .abortSignal(controller.signal);
           clearTimeout(timeoutId);
           if (error || !Array.isArray(data)) throw error || new Error('Catálogo inválido');
@@ -1758,6 +1758,7 @@
           this.estado.modoFallbackOffline = false;
           this.estado.ultimaSincronizacao = Date.now();
           this.aplicarDisponibilidadeNaVitrine(data);
+          this.sincronizarVitrineDinamica(this.estado.produtosAtivos);
         } catch (_) {
           clearTimeout(timeoutId);
           this.estado.modoFallbackOffline = true;
