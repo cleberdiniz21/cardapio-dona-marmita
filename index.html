@@ -2007,10 +2007,11 @@
 
         // Geração de UUID v4 para Idempotência Estrita
         const idempotencyKey = crypto.randomUUID ? crypto.randomUUID() : (
-          'dm-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9)
+          'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); })
         );
 
         const rpcPayload = {
+          session_token: localStorage.getItem('dona_marmita_session_token') || '',
           quote_id: (tipoAtendimento === 'entrega') ? cotacaoAtiva.quote_id : null,
           cliente_nome: nomeClienteFinal,
           cliente_celular: (clienteAtivo.telefone || clienteAtivo.celular || '').replace(/\D/g, ''),
@@ -2065,12 +2066,21 @@
             const msgErro = (errRpc && errRpc.message) || (resRpc && `${resRpc.erro} ${resRpc.mensagem || ''}`) || '';
 
             // MATRIZ DE TRATAMENTO DE ERROS COMERCIAIS (NUNCA DIRECIONA AO WHATSAPP)
-            if (msgErro.includes('FORA_AREA_ENTREGA')) {
-              alert("📍 Seu endereço está fora da área de entrega (raio máximo 15 km). Você pode escolher RETIRADA no balcão!");
+            if (msgErro.includes('SESSAO_INVALIDA_OU_NAO_AUTORIZADA')) {
+              mostrarToast('Valide seu WhatsApp para finalizar o pedido.');
+              abrirModalAuth('login');
+              return;
+            } else if (msgErro.includes('FORA_AREA_ENTREGA')) {
+              mostrarToast('Endereço fora da área de entrega. Escolha RETIRADA no balcão.');
               return;
             } else if (msgErro.includes('PRECO_DIVERGENTE')) {
-              alert("⚠️ Houve uma atualização recente de preços no cardápio. Vamos recarregar os itens para você conferir.");
-              window.location.reload();
+              if (resRpc && resRpc.total_oficial !== undefined) {
+                const novoTotal = Number(resRpc.total_oficial);
+                const elTotal = document.getElementById('totalSacola');
+                if (elTotal) elTotal.textContent = `R$ ${novoTotal.toFixed(2).replace('.', ',')}`;
+              }
+              await catalogoDinamico.sincronizar();
+              mostrarToast('Preços atualizados na sacola! Confira o novo total e clique em Enviar novamente.');
               return;
             } else if (msgErro.includes('FRETE_EXPIRADO') || msgErro.includes('FRETE_DIVERGENTE') || msgErro.includes('FRETE_INVALIDO') || msgErro.includes('QUOTE_INVALIDO')) {
               alert("⏳ A cotação de frete expirou ou foi atualizada. Recalculando o frete...");
