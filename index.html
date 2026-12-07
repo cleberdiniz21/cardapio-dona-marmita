@@ -364,7 +364,7 @@
         <!-- Forma de Pagamento -->
         <div>
           <label class="block text-[11px] font-bold text-stone-700 mb-1">Forma de Pagamento</label>
-          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center text-xs">
             <label class="cursor-pointer border border-stone-200 rounded-xl p-2 peer-checked:border-orange-500 has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:text-orange-900">
               <input type="radio" name="formaPagto" value="PIX" checked class="hidden" />
               <span class="block font-bold">📱 PIX</span>
@@ -376,6 +376,10 @@
             <label class="cursor-pointer border border-stone-200 rounded-xl p-2 has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:text-orange-900">
               <input type="radio" name="formaPagto" value="Dinheiro" class="hidden" />
               <span class="block font-bold">💵 Dinheiro</span>
+            </label>
+            <label class="cursor-pointer border border-stone-200 rounded-xl p-2 has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500 has-[:checked]:text-orange-900">
+              <input type="radio" name="formaPagto" value="VALE_REFEICAO" class="hidden" />
+              <span class="block font-bold">🍽️ Vale Ref./Alim.</span>
             </label>
           </div>
           <!-- Campo Obrigatório de Troco para Dinheiro -->
