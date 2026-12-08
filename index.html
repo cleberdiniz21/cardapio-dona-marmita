@@ -2071,7 +2071,7 @@
               abrirModalAuth('login');
               return;
             } else if (msgErro.includes('FORA_AREA_ENTREGA')) {
-              mostrarToast('Endereço fora da área de entrega. Escolha RETIRADA no balcão.');
+              mostrarToast('Endereço fora da área de entrega (raio máximo 9 km). Escolha RETIRADA no balcão.');
               return;
             } else if (msgErro.includes('PRECO_DIVERGENTE')) {
               if (resRpc && resRpc.total_oficial !== undefined) {
