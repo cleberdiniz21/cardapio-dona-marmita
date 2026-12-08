@@ -2066,11 +2066,7 @@
             const msgErro = (errRpc && errRpc.message) || (resRpc && `${resRpc.erro} ${resRpc.mensagem || ''}`) || '';
 
             // MATRIZ DE TRATAMENTO DE ERROS COMERCIAIS (NUNCA DIRECIONA AO WHATSAPP)
-            if (msgErro.includes('SESSAO_INVALIDA_OU_NAO_AUTORIZADA')) {
-              mostrarToast('Valide seu WhatsApp para finalizar o pedido.');
-              abrirModalAuth('login');
-              return;
-            } else if (msgErro.includes('FORA_AREA_ENTREGA')) {
+            if (msgErro.includes('FORA_AREA_ENTREGA')) {
               mostrarToast('Endereço fora da área de entrega (raio máximo 9 km). Escolha RETIRADA no balcão.');
               return;
             } else if (msgErro.includes('PRECO_DIVERGENTE')) {
