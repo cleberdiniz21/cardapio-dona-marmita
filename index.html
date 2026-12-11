@@ -500,13 +500,12 @@
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="block text-[11px] font-bold text-stone-700">Senha (opcional para legado / 8+ chars)</label>
-              <button type="button" onclick="solicitarRecuperacaoSenhaWhatsApp()" class="text-[10px] font-bold text-emerald-700 hover:underline">
-                Esqueci / Receber código WhatsApp
-              </button>
+              <label class="block text-[11px] font-bold text-stone-700">Senha de 4 dígitos *</label>
             </div>
-            <input type="password" id="loginSenha" placeholder="Sua senha (ou deixe em branco se ainda não criou)"
-                   class="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
+            <input type="password" id="loginSenha" required maxlength="4" inputmode="numeric" pattern="\d{4}"
+                   oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                   placeholder="•••• (4 dígitos)"
+                   class="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm font-semibold tracking-widest focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
           </div>
 
           <button type="submit"
@@ -646,6 +645,23 @@
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div id="blocoSenhaCadastro" class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-stone-700 mb-1">Senha (4 dígitos) *</label>
+              <input type="password" id="cadSenha" maxlength="4" inputmode="numeric" pattern="\d{4}"
+                     oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                     placeholder="••••"
+                     class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold tracking-widest focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-stone-700 mb-1">Confirmar Senha *</label>
+              <input type="password" id="cadSenhaConfirmar" maxlength="4" inputmode="numeric" pattern="\d{4}"
+                     oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                     placeholder="••••"
+                     class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold tracking-widest focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition" />
             </div>
           </div>
 
@@ -1249,46 +1265,84 @@
       }
     }
 
+    let cotandoFrete = false;
+    let freteValido = false;
+    let enviandoPedido = false;
+    let pedidoConfirmadoState = false;
+    let cotacaoSeqAtual = 0;
+
+    function atualizarBotaoEnviar() {
+      const btn = document.getElementById('btnEnviarPedidoRestaurante');
+      if (!btn) return;
+      const temItens = Array.isArray(sacola) && sacola.length > 0;
+      const podeEnviar = !enviandoPedido && !cotandoFrete && freteValido && temItens && !pedidoConfirmadoState;
+      btn.disabled = !podeEnviar;
+      if (cotandoFrete && !enviandoPedido) {
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-base"></i> <span>Aguardando cálculo do frete...</span>`;
+      } else if (!enviandoPedido) {
+        btn.innerHTML = `<i class="fa-solid fa-utensils text-base"></i> <span>Enviar Pedido para a Cozinha</span> <span class="font-bold" id="totalBotaoFinal"></span>`;
+        if (typeof atualizarTotaisResumoSacola === 'function') {
+          atualizarTotaisResumoSacola();
+        }
+      }
+    }
+
     async function recalcularFreteSacola() {
       const infoDist = document.getElementById('infoDistanciaFrete');
       const freteEl = document.getElementById('resumoTaxaFreteSacola');
-      const btnEnviar = document.getElementById('btnEnviarPedidoRestaurante');
+      const seqEstaCotacao = ++cotacaoSeqAtual;
 
       if (tipoAtendimento === 'retirada') {
+        cotandoFrete = false;
+        freteValido = true;
         cotacaoAtiva = { quote_id: null, distancia_metros: 0, frete_reais: 0.0 };
         taxaFreteCalculada = 0.0;
         distanciaFreteMetros = 0;
         if (infoDist) infoDist.innerText = "(Balcão)";
         if (freteEl) freteEl.innerHTML = '<span class="text-emerald-600 font-extrabold">Grátis (Retirada)</span>';
-        if (btnEnviar) btnEnviar.disabled = false;
+        atualizarBotaoEnviar();
         atualizarTotaisResumoSacola();
         return;
       }
 
       if (!clienteAtivo || !clienteAtivo.cep || !clienteAtivo.rua) {
+        cotandoFrete = false;
+        freteValido = false;
         cotacaoAtiva = null;
         taxaFreteCalculada = 0.0;
         if (infoDist) infoDist.innerText = "(Informe o endereço)";
         if (freteEl) freteEl.innerText = "R$ 0,00";
+        atualizarBotaoEnviar();
         atualizarTotaisResumoSacola();
         return;
       }
 
+      cotandoFrete = true;
+      freteValido = false;
+      atualizarBotaoEnviar();
       if (infoDist) infoDist.innerText = "(Cotando...)";
       if (freteEl) freteEl.innerText = "...";
 
-      const resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero, clienteAtivo.complemento || '');
-      if (!resultado) return; // Abortado
+      let resultado = null;
+      try {
+        resultado = await cotarFreteEdgeFunction(clienteAtivo.cep, clienteAtivo.rua, clienteAtivo.bairro, "ENTREGA", clienteAtivo.numero, clienteAtivo.complemento || '');
+      } finally {
+        if (seqEstaCotacao !== cotacaoSeqAtual) return; // Descarta resposta atrasada (stale)
+        cotandoFrete = false;
+      }
 
-      if (!resultado.sucesso) {
+      if (seqEstaCotacao !== cotacaoSeqAtual) return;
+
+      if (!resultado || !resultado.sucesso) {
         cotacaoAtiva = null;
         taxaFreteCalculada = 0.0;
+        freteValido = false;
         if (infoDist) infoDist.innerText = "(Não entregamos neste local)";
         if (freteEl) freteEl.innerHTML = '<span class="text-rose-600 font-bold">Fora da Área</span>';
-        if (btnEnviar) btnEnviar.disabled = true;
+        atualizarBotaoEnviar();
         
-        if (resultado.codigo_erro === 'FORA_AREA_ENTREGA') {
-          alert("📍 Desculpe! Seu endereço ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante. Você pode selecionar a opção RETIRADA NO LOCAL!");
+        if (resultado && resultado.codigo_erro === 'FORA_AREA_ENTREGA') {
+          mostrarToast("📍 Seu endereço ultrapassa o raio máximo de 9 km. Você pode selecionar RETIRADA NO LOCAL!");
         }
         atualizarTotaisResumoSacola();
         return;
@@ -1296,8 +1350,9 @@
 
       cotacaoAtiva = resultado;
       distanciaFreteMetros = resultado.distancia_metros;
-      taxaFreteCalculada = resultado.frete_reais;
-      if (btnEnviar) btnEnviar.disabled = false;
+      taxaFreteCalculada = Number(resultado.frete_reais || 0);
+      freteValido = true;
+      atualizarBotaoEnviar();
 
       const kmStr = (resultado.distancia_metros / 1000).toFixed(1).replace('.', ',');
       if (infoDist) infoDist.innerText = `(${kmStr} km)`;
@@ -1939,16 +1994,30 @@
           return melhorScore >= 2 ? melhorId : null;
         };
 
+        function resolverVarianteItem(item, catalogoProd) {
+          const tamAtual = item.tamanho || 'PADRAO';
+          const nome = (item.nome || '').trim();
+          const precoMini = catalogoProd ? Number(catalogoProd.preco_mini || 0) : 0;
+          if (String(tamAtual).toUpperCase() === 'MINI') {
+            if (precoMini > 0) return 'Mini';
+            if (/^MINI\s*-/i.test(nome)) return 'Normal';
+          }
+          return tamAtual;
+        }
+
         const itensEstruturados = sacola.map(item => {
           const idNumerico = Number.isInteger(Number(item.produto_id)) && Number(item.produto_id) > 0
             ? Number(item.produto_id)
             : (Number.isInteger(Number(item.id)) && Number(item.id) > 0
               ? Number(item.id)
               : resolverIdProduto(item.nome, item.tamanho));
+          const catProd = (typeof catalogoDinamico !== 'undefined' && catalogoDinamico.produtos)
+            ? catalogoDinamico.produtos.find(p => Number(p.id) === Number(idNumerico))
+            : null;
           return {
             id: idNumerico,
             nome: item.nome,
-            tamanho: item.tamanho || 'PADRAO',
+            tamanho: resolverVarianteItem(item, catProd),
             preco: Number(item.preco),
             qtd: Number(item.qtd),
             quantidade: Number(item.qtd),
@@ -2182,13 +2251,60 @@
         }
       }
       
-      if (comAviso && msgAviso) {
-        alert(`✅ ${msgAviso}`);
-      }
-      window.open(`https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
-      sacola = [];
-      atualizarSacolaUI();
-      fecharModalSacola();
+      const waUrl = `https://wa.me/${REST.whatsapp}?text=${encodeURIComponent(msg)}`;
+      const existente = document.getElementById('modalContingenciaZap');
+      if (existente) existente.remove();
+
+      const modal = document.createElement('div');
+      modal.id = 'modalContingenciaZap';
+      modal.className = 'fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4';
+      modal.innerHTML = `
+        <div class="bg-[#18181b] border border-white/10 text-stone-100 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-lg font-extrabold text-amber-400">Instabilidade na conexão com a cozinha</h3>
+            <button type="button" id="btnFecharModalZap" class="text-stone-400 hover:text-white text-xl leading-none">&times;</button>
+          </div>
+          <p class="text-sm text-stone-300">${msgAviso || 'Não foi possível enviar seu pedido automaticamente. Você pode tentar novamente ou concluir pelo nosso WhatsApp.'}</p>
+          <div class="flex flex-col gap-2.5 pt-1">
+            <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+               class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-center text-sm transition">
+              Concluir pedido no WhatsApp
+            </a>
+            <button type="button" id="btnCopiarMsgZap"
+               class="w-full py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-100 font-semibold text-sm border border-white/10 transition">
+              Copiar mensagem do pedido
+            </button>
+            <button type="button" id="btnCancelarModalZap"
+               class="w-full py-2 px-4 rounded-xl text-stone-400 hover:text-white text-xs font-medium transition">
+              Fechar
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      const fechar = () => modal.remove();
+      modal.querySelector('#btnFecharModalZap').onclick = fechar;
+      modal.querySelector('#btnCancelarModalZap').onclick = fechar;
+      modal.querySelector('#btnCopiarMsgZap').onclick = async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(msg);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = msg;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          mostrarToast('✓ Mensagem do pedido copiada!');
+        } catch (_) {
+          mostrarToast('Não foi possível copiar automaticamente.');
+        }
+      };
     }
 
     // ==============================================================
@@ -3200,7 +3316,14 @@
         }
         return;
       }
-      if (senha && sbClient) {
+      if (!/^\d{4}$/.test(senha)) {
+        if (aviso) {
+          aviso.className = 'text-[10px] font-bold mt-1.5 leading-tight text-rose-600';
+          aviso.innerText = 'Informe sua senha numérica de 4 dígitos.';
+        }
+        return;
+      }
+      if (sbClient) {
         const { data: authRes, error: authErr } = await sbClient.rpc('autenticar_cliente_online', {
           p_celular: tel,
           p_senha: senha
@@ -3214,6 +3337,27 @@
         }
         if (authRes.session_token) {
           localStorage.setItem('dona_marmita_session_token', authRes.session_token);
+        }
+        const perfilLocal = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+        const clienteAutenticado = authRes.cliente ? {
+          ...(perfilLocal || {}),
+          nome: authRes.cliente.nome || perfilLocal?.nome || 'Cliente',
+          celular: tel,
+          telefone: document.getElementById('loginTelefone').value.trim(),
+          enderecos: authRes.cliente.enderecos || perfilLocal?.enderecos || [],
+          enderecoPrincipal: authRes.cliente.enderecoPrincipal ?? perfilLocal?.enderecoPrincipal ?? 0,
+          whatsappVerificado: true
+        } : perfilLocal;
+
+        if (clienteAutenticado) {
+          clienteAtivo = normalizarEstruturaCliente(clienteAutenticado);
+          localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+          registrarPerfilAparelho(clienteAtivo);
+          atualizarHeaderCliente();
+          fecharModalCadastro();
+          mostrarToast(`✓ Bem-vindo(a) de volta, ${(clienteAtivo.nome || '').split(' ')[0]}!`);
+          recalcularFreteSacola();
+          return;
         }
       }
 
@@ -3786,16 +3930,48 @@
       };
 
       if (!clienteAtivo) {
-        // Primeiro Cadastro: submete ao Handshake Inverso pelo WhatsApp para validação de titularidade
-        const novoClientePendente = {
+        // Primeiro Cadastro: exige senha numérica de 4 dígitos e salva diretamente (sem popup OTP)
+        const cadSenha = (document.getElementById('cadSenha')?.value || '').trim();
+        const cadSenhaConf = (document.getElementById('cadSenhaConfirmar')?.value || '').trim();
+        if (!/^\d{4}$/.test(cadSenha)) {
+          mostrarToast('⚠️ Crie uma senha numérica de 4 dígitos.');
+          document.getElementById('cadSenha')?.focus();
+          return;
+        }
+        if (cadSenha !== cadSenhaConf) {
+          mostrarToast('⚠️ A confirmação de senha não confere.');
+          document.getElementById('cadSenhaConfirmar')?.focus();
+          return;
+        }
+        if (sbClient) {
+          try {
+            const { data: cadRes } = await sbClient.rpc('cadastrar_cliente_online', {
+              p_celular: tel,
+              p_nome: nome,
+              p_senha: cadSenha,
+              p_enderecos: [novoEndObj]
+            });
+            if (cadRes && cadRes.session_token) {
+              localStorage.setItem('dona_marmita_session_token', cadRes.session_token);
+            }
+          } catch (errCad) {
+            console.warn('[Cadastro] Fallback local após tentativa RPC:', errCad);
+          }
+        }
+        clienteAtivo = normalizarEstruturaCliente({
           nome: nome,
           telefone: document.getElementById('cadTelefone').value.trim(),
           celular: tel,
           enderecos: [novoEndObj],
           enderecoPrincipal: 0,
-          whatsappVerificado: false
-        };
-        iniciarValidacaoZap(novoClientePendente);
+          whatsappVerificado: true
+        });
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        registrarPerfilAparelho(clienteAtivo);
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        mostrarToast('✓ Cadastro realizado com sucesso!');
+        recalcularFreteSacola();
         return;
       } else {
         // Atualização de cliente existente (já validado anteriormente)
