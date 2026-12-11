@@ -2000,7 +2000,7 @@
           const precoMini = catalogoProd ? Number(catalogoProd.preco_mini || 0) : 0;
           if (String(tamAtual).toUpperCase() === 'MINI') {
             if (precoMini > 0) return 'Mini';
-            if (/^MINI\s*-/i.test(nome)) return 'Normal';
+            if (/^MINI(\s*-|\s+)/i.test(nome)) return 'Normal';
           }
           return tamAtual;
         }
