@@ -774,8 +774,8 @@
             <i class="fa-solid fa-motorcycle"></i>
           </div>
           <div>
-            <h4 class="font-bold text-xs text-stone-800">3. Pronto para entrega</h4>
-            <p class="text-[10px] text-stone-500">O motoboy já está a caminho do seu endereço!</p>
+            <h4 class="font-bold text-xs text-stone-800" id="tituloStepEntrega">3. Pronto para entrega</h4>
+            <p class="text-[10px] text-stone-500" id="descStepEntrega">O motoboy já está a caminho do seu endereço!</p>
           </div>
         </div>
 
@@ -2556,6 +2556,12 @@
       const modal = document.getElementById('modalRastreio');
       modal.classList.remove('hidden');
       document.getElementById('rastreioTituloPedido').innerText = `Pedido #${rastreioPedidoAtivo.numero_pedido}`;
+
+      const ehRetiradaRastreio = String(rastreioPedidoAtivo.tipo_entrega || '').toUpperCase() === 'RETIRADA';
+      const tituloStepEl = document.getElementById('tituloStepEntrega');
+      const descStepEl = document.getElementById('descStepEntrega');
+      if (tituloStepEl) tituloStepEl.innerText = ehRetiradaRastreio ? '3. Pronto para retirada' : '3. Pronto para entrega';
+      if (descStepEl) descStepEl.innerText = ehRetiradaRastreio ? 'Seu pedido está pronto para retirada no balcão!' : 'O motoboy já está a caminho do seu endereço!';
       
       const resumoEl = document.getElementById('rastreioResumoCorpo');
       if (resumoEl) {
