@@ -156,7 +156,7 @@
             Sobremesas & Doces
           </h2>
         </div>
-        <span class="text-[11px] font-semibold text-stone-400">3 opções</span>
+        <span id="contadorSobremesas" class="text-[11px] font-semibold text-stone-400">4 opções</span>
       </div>
       <div class="grid grid-cols-1 gap-2.5" id="listaSobremesas"></div>
     </section>
@@ -3192,23 +3192,12 @@
         return;
       }
 
-      const perfilExistente = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
-      if (perfilExistente) {
-        if (boxAviso) boxAviso.classList.remove('hidden');
-        if (btnSalvar) {
-          btnSalvar.disabled = true;
-          btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-        }
-        if (textoBtn) {
-          textoBtn.innerText = "Bloqueado: WhatsApp já cadastrado";
-        }
-      } else {
-        if (boxAviso) boxAviso.classList.add('hidden');
-        if (btnSalvar && !input.dataset.foraArea || input.dataset.foraArea === "false") {
-          btnSalvar.disabled = false;
-          btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-          if (textoBtn) textoBtn.innerText = "Salvar Dados de Entrega";
-        }
+      // localStorage é apenas auxiliar; nunca bloqueia o cadastro/regularização
+      if (boxAviso) boxAviso.classList.add('hidden');
+      if (btnSalvar && (!input.dataset.foraArea || input.dataset.foraArea === "false")) {
+        btnSalvar.disabled = false;
+        btnSalvar.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+        if (textoBtn) textoBtn.innerText = "Salvar Dados de Entrega";
       }
     }
 
