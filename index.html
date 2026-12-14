@@ -3919,25 +3919,9 @@
 
       if (validacaoRaio && !validacaoRaio.sucesso) {
         if (validacaoRaio.codigo_erro === 'FORA_AREA_ENTREGA') {
-          if (btnSalvar) {
-            btnSalvar.disabled = true;
-            btnSalvar.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-          }
-          if (textoBtn) {
-            textoBtn.innerText = "Bloqueado: Fora da Área (> 15 km)";
-          }
-          alert("📍 ENDEREÇO BLOQUEADO:\n\nO endereço informado ultrapassa o raio máximo de 15 km atendido pelo nosso restaurante.\n\nO botão de salvar foi bloqueado e este endereço não pode ser cadastrado para entrega.");
-          return;
+          mostrarToast('⚠️ Endereço fora do raio de 9 km para entrega; você ainda pode comprar para Retirada.');
         } else {
-          // Se for CEP de São José dos Campos e houver indisponibilidade temporária de geocodificação externa:
-          const cidNorm = (cadCidade || '').toUpperCase();
-          const eSjc = cidNorm.includes('JOSE') || cidNorm.includes('CAMPOS') || cidNorm.includes('SJC') || cadCep.startsWith('122');
-          if (eSjc) {
-            console.warn("[Cadastro] Coordenadas temporariamente indisponíveis para SJC, permitindo salvar cadastro com verificação posterior na sacola.");
-          } else {
-            alert("⚠️ Não foi possível validar a localização deste endereço: " + (validacaoRaio.mensagem || "Erro na cotação."));
-            return;
-          }
+          console.warn('[Cadastro] Cotação indisponível no momento; endereço salvo para validação posterior na sacola.');
         }
       }
 
