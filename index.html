@@ -3329,42 +3329,62 @@
         }
         return;
       }
+      let authRes = null, authErr = null;
       if (sbClient) {
-        const { data: authRes, error: authErr } = await sbClient.rpc('autenticar_cliente_online', {
+        const resp = await sbClient.rpc('autenticar_cliente_online', {
           p_celular: tel,
           p_senha: senha
         });
-        if (authErr || !authRes?.ok) {
-          if (aviso) {
-            aviso.className = 'text-[10px] font-bold mt-1.5 leading-tight text-rose-600';
-            aviso.innerText = authRes?.erro || 'Telefone ou senha incorretos.';
-          }
-          return;
+        authRes = resp.data;
+        authErr = resp.error;
+      }
+      if (!authRes && typeof SUPABASE_URL !== 'undefined' && typeof SUPABASE_ANON_KEY !== 'undefined') {
+        try {
+          const fResp = await fetch(`${SUPABASE_URL}/rest/v1/rpc/autenticar_cliente_online`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            },
+            body: JSON.stringify({ p_celular: tel, p_senha: senha })
+          });
+          authRes = await fResp.json();
+          if (fResp.ok) authErr = null;
+        } catch (eFetch) {
+          authErr = eFetch;
         }
-        if (authRes.session_token) {
-          localStorage.setItem('dona_marmita_session_token', authRes.session_token);
+      }
+      if (authErr || !authRes?.ok) {
+        if (aviso) {
+          aviso.className = 'text-[10px] font-bold mt-1.5 leading-tight text-rose-600';
+          aviso.innerText = authRes?.erro || 'Telefone ou senha incorretos.';
         }
-        const perfilLocal = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
-        const clienteAutenticado = authRes.cliente ? {
-          ...(perfilLocal || {}),
-          nome: authRes.cliente.nome || perfilLocal?.nome || 'Cliente',
-          celular: tel,
-          telefone: document.getElementById('loginTelefone').value.trim(),
-          enderecos: authRes.cliente.enderecos || perfilLocal?.enderecos || [],
-          enderecoPrincipal: authRes.cliente.enderecoPrincipal ?? perfilLocal?.enderecoPrincipal ?? 0,
-          whatsappVerificado: true
-        } : perfilLocal;
+        return;
+      }
+      if (authRes.session_token) {
+        localStorage.setItem('dona_marmita_session_token', authRes.session_token);
+      }
+      const perfilLocal = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
+      const clienteAutenticado = authRes.cliente ? {
+        ...(perfilLocal || {}),
+        nome: authRes.cliente.nome || perfilLocal?.nome || 'Cliente',
+        celular: tel,
+        telefone: document.getElementById('loginTelefone').value.trim(),
+        enderecos: authRes.cliente.enderecos || perfilLocal?.enderecos || [],
+        enderecoPrincipal: authRes.cliente.enderecoPrincipal ?? perfilLocal?.enderecoPrincipal ?? 0,
+        whatsappVerificado: true
+      } : perfilLocal;
 
-        if (clienteAutenticado) {
-          clienteAtivo = normalizarEstruturaCliente(clienteAutenticado);
-          localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
-          registrarPerfilAparelho(clienteAtivo);
-          atualizarHeaderCliente();
-          fecharModalCadastro();
-          mostrarToast(`✓ Bem-vindo(a) de volta, ${(clienteAtivo.nome || '').split(' ')[0]}!`);
-          recalcularFreteSacola();
-          return;
-        }
+      if (clienteAutenticado) {
+        clienteAtivo = normalizarEstruturaCliente(clienteAutenticado);
+        localStorage.setItem('dona_marmita_cliente', JSON.stringify(clienteAtivo));
+        registrarPerfilAparelho(clienteAtivo);
+        atualizarHeaderCliente();
+        fecharModalCadastro();
+        mostrarToast(`✓ Bem-vindo(a) de volta, ${(clienteAtivo.nome || '').split(' ')[0]}!`);
+        recalcularFreteSacola();
+        return;
       }
 
       const perfil = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
