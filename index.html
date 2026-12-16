@@ -3886,15 +3886,7 @@
         return;
       }
 
-      // Checagem de WhatsApp Duplicado no Primeiro Acesso
-      if (modoModalAtual === 'cadastro') {
-        const perfilDuplicado = obterPerfisAparelho().find(p => (p.celular || '').replace(/\D/g, '') === tel);
-        if (perfilDuplicado) {
-          verificarWhatsAppDuplicado(document.getElementById('cadTelefone'));
-          alert("📍 WHATSAPP JÁ CADASTRADO:\n\nEste número já possui cadastro neste aparelho. Clique em 'Entrar com este número' para acessar sua conta.");
-          return;
-        }
-      }
+      // localStorage é apenas auxiliar; não bloqueia o cadastro/regularização por presença local
 
       // Validação Síncrona Obrigatória de Distância e Raio de 15 km antes de salvar o cadastro
       const btnSalvar = document.getElementById('btnSalvarCadastro');
